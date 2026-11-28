@@ -332,20 +332,20 @@ public class MainActivity extends BridgeActivity {
                         });
                     }
 
-                    // P1: Download APK and launch system package installer
+                    // CORS-free native HTTP GET helper for EPG JSON (F-Droid safe)
                     @android.webkit.JavascriptInterface
-                    public void downloadAndInstallApk(String url) {
+                    public void fetchUrl(String reqId, String urlStr) {
                         new Thread(() -> {
+                            HttpURLConnection conn = null;
                             try {
-                                String currentUrl = url;
-                                HttpURLConnection conn = null;
+                                String currentUrl = urlStr;
                                 for (int redirects = 0; redirects < 5; redirects++) {
-                                    URL apkUrl = new URL(currentUrl);
-                                    conn = (HttpURLConnection) apkUrl.openConnection();
+                                    URL u = new URL(currentUrl);
+                                    conn = (HttpURLConnection) u.openConnection();
                                     conn.setInstanceFollowRedirects(true);
-                                    conn.setConnectTimeout(15000);
-                                    conn.setReadTimeout(120000);
-                                    conn.setRequestProperty("User-Agent", "StreamHub-Android");
+                                    conn.setConnectTimeout(6000);
+                                    conn.setReadTimeout(8000);
+                                    conn.setRequestProperty("User-Agent", "StreamHub/3.0.8");
                                     int status = conn.getResponseCode();
                                     if (status == HttpURLConnection.HTTP_MOVED_TEMP
                                         || status == HttpURLConnection.HTTP_MOVED_PERM
@@ -358,40 +358,39 @@ public class MainActivity extends BridgeActivity {
                                         break;
                                     }
                                 }
-                                File cacheDir = getCacheDir();
-                                File apkFile = new File(cacheDir, "streamhub-update.apk");
-                                try (InputStream is = conn.getInputStream();
-                                     FileOutputStream fos = new FileOutputStream(apkFile)) {
-                                    byte[] buf = new byte[8192];
-                                    int len;
-                                    while ((len = is.read(buf)) != -1) fos.write(buf, 0, len);
-                                }
-                                conn.disconnect();
-                                runOnUiThread(() -> {
-                                    try {
-                                        Uri apkUri = FileProvider.getUriForFile(
-                                            MainActivity.this,
-                                            getPackageName() + ".fileprovider",
-                                            apkFile
-                                        );
-                                        Intent intent = new Intent(Intent.ACTION_VIEW);
-                                        intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
-                                        intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                                        startActivity(intent);
-                                        WebView wv = getBridge().getWebView();
-                                        if (wv != null) wv.evaluateJavascript("window._onApkInstallStarted && window._onApkInstallStarted()", null);
-                                    } catch (Exception e) {
-                                        String msg = (e.getMessage() != null ? e.getMessage() : "Install error").replace("'", "").replace("\n", " ");
-                                        WebView wv = getBridge().getWebView();
-                                        if (wv != null) wv.evaluateJavascript("window._onApkInstallError && window._onApkInstallError('" + msg + "')", null);
+                                int code = conn.getResponseCode();
+                                if (code >= 200 && code < 300) {
+                                    java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                                    try (InputStream is = conn.getInputStream()) {
+                                        byte[] buf = new byte[4096];
+                                        int len;
+                                        while ((len = is.read(buf)) != -1) baos.write(buf, 0, len);
                                     }
-                                });
+                                    String body = baos.toString("UTF-8");
+                                    String b64 = android.util.Base64.encodeToString(body.getBytes("UTF-8"), android.util.Base64.NO_WRAP);
+                                    String safeId = reqId.replace("'", "");
+                                    runOnUiThread(() -> {
+                                        WebView wv = getBridge().getWebView();
+                                        if (wv != null) wv.evaluateJavascript(
+                                            "window._onNativeFetch && window._onNativeFetch('" + safeId + "', true, '" + b64 + "')", null);
+                                    });
+                                } else {
+                                    String safeId = reqId.replace("'", "");
+                                    runOnUiThread(() -> {
+                                        WebView wv = getBridge().getWebView();
+                                        if (wv != null) wv.evaluateJavascript(
+                                            "window._onNativeFetch && window._onNativeFetch('" + safeId + "', false, '')", null);
+                                    });
+                                }
                             } catch (Exception e) {
-                                String msg = (e.getMessage() != null ? e.getMessage() : "Download error").replace("'", "").replace("\n", " ");
+                                String safeId = reqId.replace("'", "");
                                 runOnUiThread(() -> {
                                     WebView wv = getBridge().getWebView();
-                                    if (wv != null) wv.evaluateJavascript("window._onApkDownloadError && window._onApkDownloadError('" + msg + "')", null);
+                                    if (wv != null) wv.evaluateJavascript(
+                                        "window._onNativeFetch && window._onNativeFetch('" + safeId + "', false, '')", null);
                                 });
+                            } finally {
+                                if (conn != null) conn.disconnect();
                             }
                         }).start();
                     }

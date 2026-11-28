@@ -790,7 +790,7 @@ function loadLiveChannels() {
                 <span class="live-list-badge" style="background:${colors[0]}">${channel.channel}</span>
                 <div class="live-list-main">
                     <div class="live-list-channel">${channel.name}</div>
-                    <div class="live-list-epg">Live-Stream</div>
+                    <div class="live-list-epg">Lade Programm...</div>
                 </div>
                 <i class="fas fa-play-circle live-list-play"></i>
             `;
@@ -882,7 +882,8 @@ function playLiveChannel(channel) {
             window.innerHeight <= 580;
         videoModal.classList.remove('modal-minimized');
         videoModal.classList.toggle('is-landscape-fullscreen', isMobileLandscape);
-        videoModal.classList.add('active');
+        videoModal.classList.add('active', 'modal-tap-guard');
+        setTimeout(() => videoModal.classList.remove('modal-tap-guard'), 350);
         try {
             if (window.AndroidNativeTheme?.updatePipAutoEnter) window.AndroidNativeTheme.updatePipAutoEnter(true);
         } catch {}

@@ -4901,3 +4901,25 @@ kbd {
     font-size: 1.1rem;
     flex-shrink: 0;
 }
+
+/* ── Tap guard right after opening video modal (prevents accidental clicks) ─ */
+.modal.modal-tap-guard .modal-content,
+.modal.modal-tap-guard .modal-content * {
+    pointer-events: none !important;
+}
+
+/* ── Live EPG Progress Bar ──────────────────────────────────────────────── */
+.live-epg-progress {
+    width: 100%;
+    height: 4px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+    margin: 5px 0 4px;
+}
+.live-epg-progress-bar {
+    height: 100%;
+    background: var(--primary-color, #6366f1);
+    border-radius: 999px;
+    transition: width 0.3s ease;
+}

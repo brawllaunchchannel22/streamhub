@@ -141,7 +141,8 @@ function playVideo(item) {
 
         if (videoModal) {
             videoModal.classList.remove('modal-minimized');
-            videoModal.classList.add('active');
+            videoModal.classList.add('active', 'modal-tap-guard');
+            setTimeout(() => videoModal.classList.remove('modal-tap-guard'), 350);
             // Falls das Handy beim Öffnen bereits im Querformat liegt, CSS-Vollbild direkt anwenden
             const isMobileLandscape = typeof window !== 'undefined' &&
                 window.innerWidth > window.innerHeight &&

@@ -662,10 +662,44 @@ async function loadEPG(silent = false) {
     const todayStr = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
     const nowMs = now.getTime();
 
+    const fetchJsonCorsFree = (url) => new Promise((resolve) => {
+        if (typeof window !== 'undefined' && window.AndroidNativeTheme && typeof window.AndroidNativeTheme.fetchUrl === 'function') {
+            if (!window._nativeFetchPending) window._nativeFetchPending = {};
+            if (!window._onNativeFetch) {
+                window._onNativeFetch = (id, ok, b64) => {
+                    const cb = window._nativeFetchPending[id];
+                    if (!cb) return;
+                    delete window._nativeFetchPending[id];
+                    if (!ok || !b64) { cb(null); return; }
+                    try {
+                        const bin = atob(b64);
+                        const bytes = new Uint8Array(bin.length);
+                        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+                        const text = new TextDecoder('utf-8').decode(bytes);
+                        cb(JSON.parse(text));
+                    } catch { cb(null); }
+                };
+            }
+            const reqId = 'epg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+            const timer = setTimeout(() => {
+                if (window._nativeFetchPending[reqId]) {
+                    delete window._nativeFetchPending[reqId];
+                    resolve(null);
+                }
+            }, 8000);
+            window._nativeFetchPending[reqId] = (json) => { clearTimeout(timer); resolve(json); };
+            try { window.AndroidNativeTheme.fetchUrl(reqId, url); } catch { clearTimeout(timer); resolve(null); }
+        } else {
+            fetch(url, { signal: AbortSignal.timeout(6000) })
+                .then(r => r.ok ? r.json() : null)
+                .then(resolve)
+                .catch(() => resolve(null));
+        }
+    });
+
     const fetched = await Promise.allSettled(epgChannelMap.map(async ch => {
-        const res = await fetch(`https://xmltv.se/${ch.id}/${todayStr}.json`, { signal: AbortSignal.timeout(5000) });
-        if (!res.ok) return null;
-        const data = await res.json();
+        const data = await fetchJsonCorsFree(`https://xmltv.se/${ch.id}/${todayStr}.json`);
+        if (!data) return null;
         const programmes = data.programmes || [];
         const current = programmes.find(p => {
             const start = new Date(p.start).getTime();
@@ -770,28 +804,8 @@ async function checkForUpdate() {
             const dlBtn = document.getElementById('downloadUpdateBtn');
             if (dlBtn) {
                 dlBtn.onclick = () => {
-                    const url = apkAsset ? apkAsset.browser_download_url : data.html_url;
-                    if (window.AndroidNativeTheme?.downloadAndInstallApk && apkAsset) {
-                        dlBtn.disabled = true;
-                        dlBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Wird geladen...';
-                        const resetDlBtn = () => {
-                            dlBtn.disabled = false;
-                            dlBtn.innerHTML = '<i class="fas fa-download"></i> Herunterladen &amp; Installieren';
-                        };
-                        window._onApkInstallStarted = () => resetDlBtn();
-                        window._onApkDownloadError = (msg) => {
-                            resetDlBtn();
-                            if (statusText) statusText.innerHTML = '⚠️ Download fehlgeschlagen: ' + msg;
-                        };
-                        window._onApkInstallError = (msg) => {
-                            resetDlBtn();
-                            if (statusText) statusText.innerHTML = '⚠️ Installation fehlgeschlagen: ' + msg;
-                        };
-                        window.AndroidNativeTheme.downloadAndInstallApk(url);
-                        setTimeout(resetDlBtn, 60000);
-                    } else {
-                        window.open(url, '_blank');
-                    }
+                    const url = data.html_url || (apkAsset ? apkAsset.browser_download_url : 'https://github.com/brawllaunchchannel22/streamhub/releases/latest');
+                    window.open(url, '_blank');
                 };
             }
         } else {
@@ -824,7 +838,18 @@ function _epgFormatTime(dateStr) {
     } catch { return ''; }
 }
 
-/** Shared helper to apply EPG overlay on thumbnail + info below + sender list */
+/** Computes progress percentage (0-100) of current show */
+function _epgProgressPct(startStr, endStr) {
+    if (!startStr || !endStr) return null;
+    try {
+        const s = new Date(startStr).getTime();
+        const e = new Date(endStr).getTime();
+        if (!(e > s)) return null;
+        return Math.min(100, Math.max(0, Math.round(((Date.now() - s) / (e - s)) * 100)));
+    } catch { return null; }
+}
+
+/** Shared helper to apply EPG overlay on thumbnail + info below (with progress bar) */
 function _applyEpgToGrid(grid) {
     if (!grid) return;
     const cards = grid.querySelectorAll('.live-channel-card');
@@ -833,13 +858,17 @@ function _applyEpgToGrid(grid) {
         if (!nameEl) return;
         const channelName = nameEl.textContent.trim();
         const epg = window._epgCache[channelName];
-        if (!epg) return;
+        if (!epg || !epg.nowTitle) return;
         const timeRange = (epg.nowStart ? _epgFormatTime(epg.nowStart) : '') +
             (epg.nowEnd ? ' – ' + _epgFormatTime(epg.nowEnd) : '');
+        const pct = _epgProgressPct(epg.nowStart, epg.nowEnd);
+        const progressHtml = pct !== null
+            ? `<div class="live-epg-progress"><div class="live-epg-progress-bar" style="width:${pct}%"></div></div>`
+            : '';
 
         // 1. Directly on the thumbnail
         const thumb = card.querySelector('.live-channel-thumbnail');
-        if (thumb && epg.nowTitle) {
+        if (thumb) {
             let thumbEpg = thumb.querySelector('.live-thumb-epg');
             if (!thumbEpg) {
                 thumbEpg = document.createElement('div');
@@ -851,7 +880,7 @@ function _applyEpgToGrid(grid) {
                 (timeRange ? `<div class="live-thumb-epg-time">${timeRange}</div>` : '');
         }
 
-        // 2. Below thumbnail (next show)
+        // 2. Directly under thumbnail / title (visible before clicking!)
         let infoEl = card.querySelector('.live-epg-info');
         if (!infoEl) {
             infoEl = document.createElement('div');
@@ -859,9 +888,11 @@ function _applyEpgToGrid(grid) {
             const infoParent = card.querySelector('.live-channel-info');
             if (infoParent) infoParent.appendChild(infoEl);
         }
-        infoEl.innerHTML = epg.nextTitle
-            ? `<div class="epg-next-label"><i class="fas fa-arrow-right" style="font-size:0.65rem;opacity:0.5;margin-right:3px;"></i>Danach: ${epg.nextTitle}${epg.nextStart ? ' (' + _epgFormatTime(epg.nextStart) + ')' : ''}</div>`
-            : '';
+        infoEl.innerHTML =
+            `<div class="epg-now-title">${epg.nowTitle}</div>` +
+            (timeRange ? `<div class="epg-time-range"><i class="fas fa-circle" style="font-size:0.45rem;color:#22c55e;vertical-align:middle;margin-right:4px;"></i>${timeRange}</div>` : '') +
+            progressHtml +
+            (epg.nextTitle ? `<div class="epg-next-label"><i class="fas fa-arrow-right" style="font-size:0.65rem;opacity:0.5;margin-right:3px;"></i>Danach: ${epg.nextTitle}${epg.nextStart ? ' (' + _epgFormatTime(epg.nextStart) + ')' : ''}</div>` : '');
     });
 }
 
@@ -874,11 +905,20 @@ function updateLiveCardsWithEPG() {
             const chName = row.dataset.channelName;
             const epg = chName ? window._epgCache[chName] : null;
             const epgEl = row.querySelector('.live-list-epg');
-            if (epgEl && epg && epg.nowTitle) {
+            if (!epgEl) return;
+            if (epg && epg.nowTitle) {
                 const timeRange = (epg.nowStart ? _epgFormatTime(epg.nowStart) : '') +
                     (epg.nowEnd ? ' – ' + _epgFormatTime(epg.nowEnd) : '');
-                epgEl.textContent = `Jetzt: ${epg.nowTitle}${timeRange ? ' (' + timeRange + ')' : ''}` +
-                    (epg.nextTitle ? ` · Danach: ${epg.nextTitle}` : '');
+                const pct = _epgProgressPct(epg.nowStart, epg.nowEnd);
+                const progressHtml = pct !== null
+                    ? `<div class="live-epg-progress"><div class="live-epg-progress-bar" style="width:${pct}%"></div></div>`
+                    : '';
+                epgEl.innerHTML =
+                    `<strong>${epg.nowTitle}</strong>${timeRange ? ` <span style="opacity:0.8;">(${timeRange})</span>` : ''}` +
+                    progressHtml +
+                    (epg.nextTitle ? `<span style="font-size:0.74rem;opacity:0.75;">Danach: ${epg.nextTitle}${epg.nextStart ? ' (' + _epgFormatTime(epg.nextStart) + ')' : ''}</span>` : '');
+            } else {
+                epgEl.textContent = 'Kein EPG verfügbar';
             }
         });
     }
