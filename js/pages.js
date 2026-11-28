@@ -809,8 +809,7 @@ function loadLiveChannels() {
             if (el && !el.dataset.epgImg) queueRealThumbnail(channel.url, liveCk, el, liveGradient);
         }, 400 + liveIdx * 600);
 
-        if (typeof bindSafeTap === 'function') bindSafeTap(card, () => playLiveChannel(channel), { preventDefault: false });
-        else card.addEventListener('click', () => playLiveChannel(channel));
+        card.addEventListener('click', () => playLiveChannel(channel));
         grid.appendChild(card);
     });
 
@@ -962,15 +961,10 @@ function _renderSenderListe() {
         `;
 
         // Gesamte Zeile startet Live-Wiedergabe
-        const playFn = (e) => {
+        row.addEventListener('click', (e) => {
             if (e && e.target && e.target.closest && e.target.closest('.live-list-sched-btn')) return;
             playLiveChannel(channel);
-        };
-        if (typeof bindSafeTap === 'function') {
-            bindSafeTap(row, playFn, { preventDefault: false });
-        } else {
-            row.addEventListener('click', playFn);
-        }
+        });
 
         wrap.appendChild(row);
 
@@ -1054,8 +1048,7 @@ function renderHomeLiveChannels(grid) {
             const el = document.getElementById(liveThumbId);
             if (el) queueRealThumbnail(channel.url, simpleHash('homelive_' + channel.name), el, liveGradient);
         }, 400 + idx * 600);
-        if (typeof bindSafeTap === 'function') bindSafeTap(card, () => playLiveChannel(channel), { preventDefault: false });
-        else card.addEventListener('click', () => playLiveChannel(channel));
+        card.addEventListener('click', () => playLiveChannel(channel));
         grid.appendChild(card);
     });
     // Apply EPG data if already cached, or fetch silently in background
@@ -1068,7 +1061,11 @@ if (typeof window !== 'undefined') window.renderHomeLiveChannels = renderHomeLiv
 
 function playLiveChannel(channel) {
     try {
-        if (!videoModal || !videoPlayer) return;
+        const vm = videoModal || document.getElementById('videoModal');
+        const vp = videoPlayer || document.getElementById('videoPlayer');
+        if (!vm || !vp) return;
+        videoModal = vm;
+        videoPlayer = vp;
 
         window.currentPlayingVideo = null;
         window._currentPlayingItem = null;

@@ -968,9 +968,9 @@ async function loadEPG(silent = false) {
                 const chName = row.dataset.channelName;
                 const ch = (typeof liveChannels !== 'undefined') ? liveChannels.find(c => c.name === chName) : null;
                 if (!ch) return;
-                const onOpen = () => { if (typeof playLiveChannel === 'function') playLiveChannel(ch); };
-                if (typeof bindSafeTap === 'function') bindSafeTap(row, onOpen, { preventDefault: false });
-                else row.addEventListener('click', onOpen);
+                row.addEventListener('click', () => {
+                    if (typeof playLiveChannel === 'function') playLiveChannel(ch);
+                });
             });
         }
     }

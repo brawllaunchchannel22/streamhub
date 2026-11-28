@@ -40,7 +40,7 @@ function _getScrollOffsetsSum(node) {
 function bindSafeTap(el, handler, options = {}) {
     if (!el || typeof handler !== 'function') return;
 
-    const threshold = typeof options.threshold === 'number' ? options.threshold : 8;
+    const threshold = typeof options.threshold === 'number' ? options.threshold : 14;
     const maxDuration = typeof options.maxDuration === 'number' ? options.maxDuration : 600;
     const stopPropagation = !!options.stopPropagation;
     const preventDefault = options.preventDefault !== false;
