@@ -777,7 +777,44 @@ function loadLiveChannels() {
         grid.appendChild(card);
     });
 
-    // P3: Apply any already-fetched EPG data to the new cards
+    // P3: Render Senderliste & wire Kacheln/Senderliste toggle
+    const listEl = document.getElementById('liveChannelsList');
+    if (listEl) {
+        listEl.innerHTML = '';
+        channelsToRender.forEach(channel => {
+            const row = document.createElement('div');
+            row.className = 'live-list-row';
+            row.dataset.channelName = channel.name;
+            const colors = senderColors[channel.channel] || senderColors.DEFAULT;
+            row.innerHTML = `
+                <span class="live-list-badge" style="background:${colors[0]}">${channel.channel}</span>
+                <div class="live-list-main">
+                    <div class="live-list-channel">${channel.name}</div>
+                    <div class="live-list-epg">Live-Stream</div>
+                </div>
+                <i class="fas fa-play-circle live-list-play"></i>
+            `;
+            if (typeof bindSafeTap === 'function') bindSafeTap(row, () => playLiveChannel(channel), { preventDefault: false });
+            else row.addEventListener('click', () => playLiveChannel(channel));
+            listEl.appendChild(row);
+        });
+    }
+
+    const gridBtn = document.getElementById('liveViewGridBtn');
+    const listBtn = document.getElementById('liveViewListBtn');
+    const applyLiveView = (view) => {
+        localStorage.setItem('streamhub_live_view', view);
+        if (gridBtn) gridBtn.classList.toggle('active', view === 'grid');
+        if (listBtn) listBtn.classList.toggle('active', view === 'list');
+        if (grid) grid.style.display = view === 'list' ? 'none' : 'grid';
+        if (listEl) listEl.style.display = view === 'list' ? 'flex' : 'none';
+    };
+    const savedLiveView = localStorage.getItem('streamhub_live_view') || 'grid';
+    applyLiveView(savedLiveView);
+    if (gridBtn) gridBtn.onclick = () => applyLiveView('grid');
+    if (listBtn) listBtn.onclick = () => applyLiveView('list');
+
+    // P3: Apply any already-fetched EPG data to the new cards & list
     if (typeof updateLiveCardsWithEPG === 'function') setTimeout(updateLiveCardsWithEPG, 100);
 }
 

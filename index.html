@@ -420,8 +420,13 @@
         <section id="livePage" class="content-section" style="display: none;">
             <div class="section-header">
                 <h2><i class="fas fa-broadcast-tower"></i> Live TV</h2>
+                <div class="home-tabs" id="liveViewTabs" style="margin-bottom:0;">
+                    <button class="home-tab active" data-liveview="grid" id="liveViewGridBtn"><i class="fas fa-th-large"></i> Kacheln</button>
+                    <button class="home-tab" data-liveview="list" id="liveViewListBtn"><i class="fas fa-list"></i> Senderliste</button>
+                </div>
             </div>
             <div class="live-channels-grid" id="liveChannelsGrid"></div>
+            <div class="live-channel-list" id="liveChannelsList" style="display:none;"></div>
             <div id="liveEpgContainer" class="live-page-epg"></div>
         </section>
 

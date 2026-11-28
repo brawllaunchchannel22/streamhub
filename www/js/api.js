@@ -94,7 +94,10 @@ function buildPersonalizedQuery() {
 }
 
 /** Lädt den Empfehlungs-Feed (Kinderprofil: KiKA-Katalog; Standard: Verlauf + Themen-Mix) */
+let _loadingRecommendations = false;
 async function loadRecommendations() {
+    if (_loadingRecommendations) return;
+    _loadingRecommendations = true;
     showLoading(true);
     try {
         currentCategory = '';
@@ -178,6 +181,7 @@ async function loadRecommendations() {
     } catch (error) {
         console.warn('[API] Recommendations error:', error);
     } finally {
+        _loadingRecommendations = false;
         showLoading(false);
     }
 
@@ -791,7 +795,8 @@ async function checkForUpdate() {
                 };
             }
         } else {
-            if (statusText) statusText.innerHTML = '✅ Du verwendest die aktuellste Version (<strong>' + currentVer + '</strong>).';
+            const ghInfo = latestTag ? ` — GitHub-Release: v${latestTag}` : '';
+            if (statusText) statusText.innerHTML = '✅ Du verwendest die aktuellste Version (<strong>' + currentVer + '</strong>' + ghInfo + ').';
             if (availableBox) availableBox.style.display = 'none';
         }
     } catch (e) {
@@ -819,9 +824,8 @@ function _epgFormatTime(dateStr) {
     } catch { return ''; }
 }
 
-/** Update live channel cards with EPG data already in _epgCache */
-function updateLiveCardsWithEPG() {
-    const grid = document.getElementById('liveChannelsGrid');
+/** Shared helper to apply EPG overlay on thumbnail + info below + sender list */
+function _applyEpgToGrid(grid) {
     if (!grid) return;
     const cards = grid.querySelectorAll('.live-channel-card');
     cards.forEach(card => {
@@ -830,6 +834,24 @@ function updateLiveCardsWithEPG() {
         const channelName = nameEl.textContent.trim();
         const epg = window._epgCache[channelName];
         if (!epg) return;
+        const timeRange = (epg.nowStart ? _epgFormatTime(epg.nowStart) : '') +
+            (epg.nowEnd ? ' – ' + _epgFormatTime(epg.nowEnd) : '');
+
+        // 1. Directly on the thumbnail
+        const thumb = card.querySelector('.live-channel-thumbnail');
+        if (thumb && epg.nowTitle) {
+            let thumbEpg = thumb.querySelector('.live-thumb-epg');
+            if (!thumbEpg) {
+                thumbEpg = document.createElement('div');
+                thumbEpg.className = 'live-thumb-epg';
+                thumb.appendChild(thumbEpg);
+            }
+            thumbEpg.innerHTML =
+                `<div class="live-thumb-epg-title">${epg.nowTitle}</div>` +
+                (timeRange ? `<div class="live-thumb-epg-time">${timeRange}</div>` : '');
+        }
+
+        // 2. Below thumbnail (next show)
         let infoEl = card.querySelector('.live-epg-info');
         if (!infoEl) {
             infoEl = document.createElement('div');
@@ -837,44 +859,32 @@ function updateLiveCardsWithEPG() {
             const infoParent = card.querySelector('.live-channel-info');
             if (infoParent) infoParent.appendChild(infoEl);
         }
-        const timeRange = (epg.nowStart ? _epgFormatTime(epg.nowStart) : '') +
-            (epg.nowEnd ? ' – ' + _epgFormatTime(epg.nowEnd) : '');
-        const nextPart = epg.nextTitle
-            ? `<div class="epg-next-label"><i class="fas fa-arrow-right" style="font-size:0.65rem;opacity:0.5;margin-right:3px;"></i>${epg.nextTitle}${epg.nextStart ? ' · ' + _epgFormatTime(epg.nextStart) : ''}</div>`
+        infoEl.innerHTML = epg.nextTitle
+            ? `<div class="epg-next-label"><i class="fas fa-arrow-right" style="font-size:0.65rem;opacity:0.5;margin-right:3px;"></i>Danach: ${epg.nextTitle}${epg.nextStart ? ' (' + _epgFormatTime(epg.nextStart) + ')' : ''}</div>`
             : '';
-        infoEl.innerHTML =
-            `<div class="epg-now-title">${epg.nowTitle || ''}</div>` +
-            (timeRange ? `<div class="epg-time-range"><i class="fas fa-circle" style="font-size:0.45rem;color:#22c55e;vertical-align:middle;margin-right:3px;"></i>${timeRange}</div>` : '') +
-            nextPart;
     });
+}
+
+/** Update live channel cards + Senderliste with EPG data already in _epgCache */
+function updateLiveCardsWithEPG() {
+    _applyEpgToGrid(document.getElementById('liveChannelsGrid'));
+    const list = document.getElementById('liveChannelsList');
+    if (list) {
+        list.querySelectorAll('.live-list-row').forEach(row => {
+            const chName = row.dataset.channelName;
+            const epg = chName ? window._epgCache[chName] : null;
+            const epgEl = row.querySelector('.live-list-epg');
+            if (epgEl && epg && epg.nowTitle) {
+                const timeRange = (epg.nowStart ? _epgFormatTime(epg.nowStart) : '') +
+                    (epg.nowEnd ? ' – ' + _epgFormatTime(epg.nowEnd) : '');
+                epgEl.textContent = `Jetzt: ${epg.nowTitle}${timeRange ? ' (' + timeRange + ')' : ''}` +
+                    (epg.nextTitle ? ` · Danach: ${epg.nextTitle}` : '');
+            }
+        });
+    }
 }
 
 /** Same for the homeLiveGrid (P2) */
 function updateHomeLiveCardsWithEPG() {
-    const grid = document.getElementById('homeLiveGrid');
-    if (!grid) return;
-    const cards = grid.querySelectorAll('.live-channel-card');
-    cards.forEach(card => {
-        const nameEl = card.querySelector('.live-channel-info h3');
-        if (!nameEl) return;
-        const channelName = nameEl.textContent.trim();
-        const epg = window._epgCache[channelName];
-        if (!epg) return;
-        let infoEl = card.querySelector('.live-epg-info');
-        if (!infoEl) {
-            infoEl = document.createElement('div');
-            infoEl.className = 'live-epg-info';
-            const infoParent = card.querySelector('.live-channel-info');
-            if (infoParent) infoParent.appendChild(infoEl);
-        }
-        const timeRange = (epg.nowStart ? _epgFormatTime(epg.nowStart) : '') +
-            (epg.nowEnd ? ' – ' + _epgFormatTime(epg.nowEnd) : '');
-        const nextPart = epg.nextTitle
-            ? `<div class="epg-next-label"><i class="fas fa-arrow-right" style="font-size:0.65rem;opacity:0.5;margin-right:3px;"></i>${epg.nextTitle}${epg.nextStart ? ' · ' + _epgFormatTime(epg.nextStart) : ''}</div>`
-            : '';
-        infoEl.innerHTML =
-            `<div class="epg-now-title">${epg.nowTitle || ''}</div>` +
-            (timeRange ? `<div class="epg-time-range"><i class="fas fa-circle" style="font-size:0.45rem;color:#22c55e;vertical-align:middle;margin-right:3px;"></i>${timeRange}</div>` : '') +
-            nextPart;
-    });
+    _applyEpgToGrid(document.getElementById('homeLiveGrid'));
 }

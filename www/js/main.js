@@ -827,9 +827,12 @@ function init() {
         attachEventListeners();
         loadRecentlyWatched();
         renderSearchChips();
-        loadDefaultContent();
-        // P2: Init home tabs after default content is loaded
+        // P2: Init home tabs first (without triggering duplicate load), then load default content only if on recommendations tab
         initHomeTabs();
+        const savedHomeTab = localStorage.getItem('streamhub_home_tab') || 'recommendations';
+        if (savedHomeTab !== 'live') {
+            loadDefaultContent();
+        }
 
         setTimeout(() => syncAllSelects(), 350);
         setTimeout(() => checkAbosForNewContent(), 3000);
@@ -857,9 +860,9 @@ console.log('[main.js] loaded');
 
 // ── P2: Home Tabs (Vorschläge / Live) ────────────────────────────────────────
 
-function setHomeTab(tab) {
+function setHomeTab(tab, opts = {}) {
     localStorage.setItem('streamhub_home_tab', tab);
-    document.querySelectorAll('.home-tab').forEach(b =>
+    document.querySelectorAll('.home-tab[data-tab]').forEach(b =>
         b.classList.toggle('active', b.dataset.tab === tab));
     const videoGrid = document.getElementById('videoGrid');
     const homeLiveGrid = document.getElementById('homeLiveGrid');
@@ -879,8 +882,8 @@ function setHomeTab(tab) {
         if (videoGrid) videoGrid.style.display = '';
         if (sentinel) sentinel.style.display = '';
         if (homeLiveGrid) homeLiveGrid.style.display = 'none';
-        // Reload recommendations if grid is empty
-        if (videoGrid && !videoGrid.children.length && typeof loadDefaultContent === 'function') {
+        // Reload recommendations only when explicitly switching back and grid is empty
+        if (!opts.skipLoad && videoGrid && !videoGrid.children.length && typeof loadDefaultContent === 'function') {
             loadDefaultContent();
         }
     }
@@ -893,13 +896,12 @@ function initHomeTabs() {
     const isHome = !currentQuery;
     tabs.style.display = isHome ? 'flex' : 'none';
 
-    // Restore saved preference
+    // Restore saved preference without triggering duplicate recommendation fetch on startup
     const savedTab = localStorage.getItem('streamhub_home_tab') || 'recommendations';
-    setHomeTab(savedTab);
+    setHomeTab(savedTab, { skipLoad: true });
 
     // Wire up tab buttons
-    document.querySelectorAll('.home-tab').forEach(btn => {
-        // Remove old listeners by cloning
+    document.querySelectorAll('.home-tab[data-tab]').forEach(btn => {
         const fresh = btn.cloneNode(true);
         btn.parentNode.replaceChild(fresh, btn);
         fresh.addEventListener('click', () => setHomeTab(fresh.dataset.tab));
@@ -927,8 +929,7 @@ if (typeof window !== 'undefined') {
     window.addEventListener('streamhub:home', () => {
         const tabs = document.getElementById('homeTabs');
         if (tabs) tabs.style.display = 'flex';
-        // ensure correct tab state
         const saved = localStorage.getItem('streamhub_home_tab') || 'recommendations';
-        setHomeTab(saved);
+        setHomeTab(saved, { skipLoad: true });
     });
 }

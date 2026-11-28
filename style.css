@@ -736,7 +736,6 @@ select option, .setting-select option, .quality-selector option, .filter-section
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 1.5rem;
-    animation: fadeIn 0.5s ease;
     touch-action: pan-y;
 }
 
@@ -4823,4 +4822,82 @@ kbd {
         width: 130px !important;
         padding: 0.3rem 0.6rem !important;
     }
+}
+
+/* ── Live Thumbnail EPG Overlay & Senderliste ────────────────────────────── */
+.live-thumb-epg {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 20px 10px 8px;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0.55) 65%, transparent 100%);
+    color: #fff;
+    pointer-events: none;
+}
+.live-thumb-epg-title {
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.live-thumb-epg-time {
+    font-size: 0.7rem;
+    color: rgba(255, 255, 255, 0.8);
+    margin-top: 2px;
+}
+
+.live-channel-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 1.5rem;
+}
+.live-list-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--surface, #1e293b);
+    border: 1px solid var(--border-color, rgba(255,255,255,0.08));
+    border-radius: 12px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s;
+}
+.live-list-row:hover {
+    border-color: var(--primary-color, #6366f1);
+    background: var(--surface-light, #334155);
+}
+.live-list-badge {
+    min-width: 58px;
+    text-align: center;
+    padding: 4px 8px;
+    border-radius: 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: #fff;
+    flex-shrink: 0;
+}
+.live-list-main {
+    flex: 1;
+    min-width: 0;
+}
+.live-list-channel {
+    font-weight: 600;
+    font-size: 0.92rem;
+    color: var(--text-primary, #f1f5f9);
+}
+.live-list-epg {
+    font-size: 0.8rem;
+    color: var(--text-secondary, #94a3b8);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+}
+.live-list-play {
+    color: var(--primary-color, #6366f1);
+    font-size: 1.1rem;
+    flex-shrink: 0;
 }
