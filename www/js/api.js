@@ -627,42 +627,34 @@ async function checkAbosForNewContent() {
 
 // ── EPG (Elektronischer Programmführer) ───────────────────────────────────────
 
-/** Lädt das aktuelle TV-Programm der wichtigsten öffentlich-rechtlichen Sender über xmltv.se */
-async function loadEPG(silent = false) {
-    const epgContainer = document.getElementById('liveEpgContainer');
-    if (!silent && !epgContainer) return;
+/**
+ * TVSpielfilm-Sender-ID-Mapping (channel.name → TVS-API-ID)
+ * API: https://live.tvspielfilm.de/static/broadcast/list/{ID}/{YYYY-MM-DD}
+ */
+const TVS_CHANNEL_IDS = {
+    'Das Erste HD':  'DASERSTE',
+    'ZDF HD':        'ZDF',
+    'ONE HD':        'ARDONE',
+    'Phoenix HD':    'PHOENIX',
+    'ARD alpha':     'ARDALPHA',
+    'KiKA HD':       'KIKA',
+    'tagesschau24':  'TAGESSCHAU24',
+    'ZDFneo':        'ZDFNEO',
+    'ZDFinfo':       'ZDFINFO',
+    '3sat HD':       '3SAT',
+    'ARTE Deutsch':  'ARTE',
+    'BR Fernsehen':  'BR',
+    'hr-fernsehen':  'HR',
+    'MDR Sachsen':   'MDR',
+    'NDR Fernsehen': 'NDR',
+    'SWR BW HD':     'SWR',
+    'WDR HD':        'WDR',
+    'rbb Fernsehen': 'RBB-B'
+};
 
-    if (!silent && epgContainer) {
-        epgContainer.innerHTML = '<p style="color:var(--text-secondary);font-size:0.85rem;padding:0.5rem 0;"><i class="fas fa-spinner fa-spin"></i> Lade Programm...</p>';
-    }
-
-    const epgChannelMap = [
-        { name: 'Das Erste HD',  id: 'das-erste.de' },
-        { name: 'ZDF HD',        id: 'zdf.de' },
-        { name: 'ARD alpha',     id: 'ard-alpha.de' },
-        { name: '3sat HD',       id: '3sat.de' },
-        { name: 'ZDFneo',        id: 'zdfneo.de' },
-        { name: 'ZDFinfo',       id: 'zdfinfo.de' },
-        { name: 'ARTE Deutsch',  id: 'arte.de' },
-        { name: 'Phoenix HD',    id: 'phoenix.de' },
-        { name: 'tagesschau24',  id: 'tagesschau24.de' },
-        { name: 'ONE HD',        id: 'one.ard.de' },
-        { name: 'KiKA HD',       id: 'kika.de' },
-        { name: 'BR Fernsehen',  id: 'br-fernsehen-sued.de' },
-        { name: 'hr-fernsehen',  id: 'hr-fernsehen.de' },
-        { name: 'MDR Sachsen',   id: 'mdr-sachsen.de' },
-        { name: 'NDR Fernsehen', id: 'ndr-niedersachsen.de' },
-        { name: 'rbb Fernsehen', id: 'rbb-berlin.de' },
-        { name: 'SWR BW HD',     id: 'swr-fernsehen-bw.de' },
-        { name: 'WDR HD',        id: 'wdr-fernsehen.de' }
-    ];
-
-    const now = new Date();
-    const pad = n => String(n).padStart(2, '0');
-    const todayStr = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
-    const nowMs = now.getTime();
-
-    const fetchJsonCorsFree = (url) => new Promise((resolve) => {
+/** CORS-freier HTTP-GET über native Android-Bridge (Fallback: browser fetch) */
+function _fetchJsonCorsFree(url, userAgent) {
+    return new Promise((resolve) => {
         if (typeof window !== 'undefined' && window.AndroidNativeTheme && typeof window.AndroidNativeTheme.fetchUrl === 'function') {
             if (!window._nativeFetchPending) window._nativeFetchPending = {};
             if (!window._onNativeFetch) {
@@ -686,66 +678,109 @@ async function loadEPG(silent = false) {
                     delete window._nativeFetchPending[reqId];
                     resolve(null);
                 }
-            }, 8000);
+            }, 10000);
             window._nativeFetchPending[reqId] = (json) => { clearTimeout(timer); resolve(json); };
-            try { window.AndroidNativeTheme.fetchUrl(reqId, url); } catch { clearTimeout(timer); resolve(null); }
+            try {
+                window.AndroidNativeTheme.fetchUrl(reqId, url, userAgent || 'StreamHub/3.0.8');
+            } catch { clearTimeout(timer); resolve(null); }
         } else {
-            fetch(url, { signal: AbortSignal.timeout(6000) })
+            fetch(url, {
+                signal: AbortSignal.timeout(8000),
+                headers: userAgent ? { 'User-Agent': userAgent } : {}
+            })
                 .then(r => r.ok ? r.json() : null)
                 .then(resolve)
                 .catch(() => resolve(null));
         }
     });
+}
 
-    const fetched = await Promise.allSettled(epgChannelMap.map(async ch => {
-        const data = await fetchJsonCorsFree(`https://xmltv.se/${ch.id}/${todayStr}.json`);
+/** Lädt das aktuelle TV-Programm über TV Spielfilm (öffentlich, kein API-Key) */
+async function loadEPG(silent = false) {
+    const epgContainer = document.getElementById('liveEpgContainer');
+    if (!silent && !epgContainer) return;
+
+    if (!silent && epgContainer) {
+        epgContainer.innerHTML = '<p style="color:var(--text-secondary);font-size:0.85rem;padding:0.5rem 0;"><i class="fas fa-spinner fa-spin"></i> Lade Programm...</p>';
+    }
+
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const nowSec = Math.floor(now.getTime() / 1000);
+
+    // TV Spielfilm Android-User-Agent (nötig für die inoffizielle API)
+    const TVS_UA = 'okhttp/4.9.2';
+
+    const channelNames = Object.keys(TVS_CHANNEL_IDS);
+
+    const fetched = await Promise.allSettled(channelNames.map(async (chName) => {
+        const tvsId = TVS_CHANNEL_IDS[chName];
+        const url = `https://live.tvspielfilm.de/static/broadcast/list/${tvsId}/${todayStr}`;
+        const data = await _fetchJsonCorsFree(url, TVS_UA);
         if (!data) return null;
-        const programmes = data.programmes || [];
-        const current = programmes.find(p => {
-            const start = new Date(p.start).getTime();
-            const stop = new Date(p.stop).getTime();
-            return nowMs >= start && nowMs < stop;
+
+        // TVS antwortet mit: { broadcasts: [...] } oder direkt Array
+        const list = Array.isArray(data) ? data
+                   : (data.broadcasts || data.items || data.data || []);
+        if (!list.length) return null;
+
+        // Finde laufende Sendung (TVS-Timestamps sind Unix-Sekunden)
+        const current = list.find(p => {
+            const s = Number(p.timestart || p.start_time || p.startTime || 0);
+            const e = Number(p.timeend   || p.end_time   || p.endTime   || 0);
+            return nowSec >= s && nowSec < e;
         });
         if (!current) return null;
-        const next = programmes[programmes.indexOf(current) + 1] || null;
-        return { ch, current, next };
+
+        const currentIdx = list.indexOf(current);
+        const next = list[currentIdx + 1] || null;
+        return { chName, current, next };
     }));
+
+    const pad2 = n => String(n).padStart(2, '0');
+    const unixToTime = (sec) => {
+        if (!sec) return '';
+        const d = new Date(Number(sec) * 1000);
+        return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    };
 
     let rows = '';
     let fetchedAny = false;
 
     for (const item of fetched) {
         if (item.status !== 'fulfilled' || !item.value) continue;
-        const { ch, current, next } = item.value;
+        const { chName, current, next } = item.value;
         fetchedAny = true;
 
-        // P3: Populate global EPG cache for live channel cards
+        const nowTitle  = current.title || current.name || '';
+        const nowStart  = Number(current.timestart || current.start_time || current.startTime || 0);
+        const nowEnd    = Number(current.timeend   || current.end_time   || current.endTime   || 0);
+        const nextTitle = next ? (next.title || next.name || '') : '';
+        const nextStart = next ? Number(next.timestart || next.start_time || next.startTime || 0) : 0;
+
+        // P3: EPG-Cache für Live-Kacheln befüllen (Timestamps in ms für Progressbar)
         if (typeof window._epgCache !== 'undefined') {
-            window._epgCache[ch.name] = {
-                nowTitle:  current.title || '',
-                nowStart:  current.start || null,
-                nowEnd:    current.stop  || null,
-                nextTitle: next ? (next.title || '') : '',
-                nextStart: next ? (next.start || null) : null
+            window._epgCache[chName] = {
+                nowTitle,
+                nowStart:  nowStart  ? nowStart  * 1000 : null,
+                nowEnd:    nowEnd    ? nowEnd    * 1000 : null,
+                nextTitle,
+                nextStart: nextStart ? nextStart * 1000 : null
             };
         }
 
-        const startTime = new Date(current.start);
-        const stopTime = current.stop ? new Date(current.stop) : null;
-        const timeStr = `${pad(startTime.getHours())}:${pad(startTime.getMinutes())}` +
-            (stopTime ? ` – ${pad(stopTime.getHours())}:${pad(stopTime.getMinutes())}` : '');
-        const nextTimeStr = next && next.start
-            ? ` (${pad(new Date(next.start).getHours())}:${pad(new Date(next.start).getMinutes())})`
-            : '';
+        const timeStr = unixToTime(nowStart) + (nowEnd ? ' – ' + unixToTime(nowEnd) : '');
+        const nextTimeStr = nextStart ? ` (${unixToTime(nextStart)})` : '';
 
         rows += `
             <div class="epg-row">
-                <div class="epg-channel-name">${ch.name}</div>
+                <div class="epg-channel-name">${chName}</div>
                 <div class="epg-now">
-                    <div class="epg-title">${current.title || '–'}</div>
+                    <div class="epg-title">${nowTitle || '–'}</div>
                     <div class="epg-time"><i class="fas fa-circle" style="font-size:0.5rem;vertical-align:middle;color:#22c55e;"></i> ${timeStr}</div>
                 </div>
-                <div class="epg-next">${next ? `<i class="fas fa-arrow-right" style="font-size:0.7rem;margin-right:4px;opacity:0.5;"></i>${next.title}${nextTimeStr}` : ''}</div>
+                <div class="epg-next">${nextTitle ? `<i class="fas fa-arrow-right" style="font-size:0.7rem;margin-right:4px;opacity:0.5;"></i>${nextTitle}${nextTimeStr}` : ''}</div>
             </div>`;
     }
 
@@ -761,7 +796,7 @@ async function loadEPG(silent = false) {
             `;
         }
     }
-    // P3: Update live channel cards with fresh EPG data
+    // P3: Live-Kacheln mit frischen EPG-Daten aktualisieren
     if (typeof updateLiveCardsWithEPG === 'function') updateLiveCardsWithEPG();
     if (typeof updateHomeLiveCardsWithEPG === 'function') updateHomeLiveCardsWithEPG();
 }
@@ -827,23 +862,21 @@ if (typeof window !== 'undefined') window.checkForUpdate = checkForUpdate;
 
 window._epgCache = {};   // key: channel.name → { nowTitle, nowStart, nowEnd, nextTitle, nextStart }
 
-/** Returns a formatted time string "HH:MM" from an ISO date string */
-function _epgFormatTime(dateStr) {
-    if (!dateStr) return '';
+/** Gibt "HH:MM" für einen ms-Timestamp zurück */
+function _epgFormatTime(msOrStr) {
+    if (!msOrStr) return '';
     try {
-        const d = new Date(dateStr);
-        const h = d.getHours().toString().padStart(2, '0');
-        const m = d.getMinutes().toString().padStart(2, '0');
-        return h + ':' + m;
+        const d = new Date(Number(msOrStr));
+        return d.getHours().toString().padStart(2, '0') + ':' + d.getMinutes().toString().padStart(2, '0');
     } catch { return ''; }
 }
 
-/** Computes progress percentage (0-100) of current show */
-function _epgProgressPct(startStr, endStr) {
-    if (!startStr || !endStr) return null;
+/** Fortschritt in % (0-100) der aktuellen Sendung */
+function _epgProgressPct(startMs, endMs) {
+    if (!startMs || !endMs) return null;
     try {
-        const s = new Date(startStr).getTime();
-        const e = new Date(endStr).getTime();
+        const s = Number(startMs);
+        const e = Number(endMs);
         if (!(e > s)) return null;
         return Math.min(100, Math.max(0, Math.round(((Date.now() - s) / (e - s)) * 100)));
     } catch { return null; }

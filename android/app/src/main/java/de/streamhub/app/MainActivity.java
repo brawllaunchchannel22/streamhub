@@ -333,8 +333,11 @@ public class MainActivity extends BridgeActivity {
                     }
 
                     // CORS-free native HTTP GET helper for EPG JSON (F-Droid safe)
+                    // userAgent ist optional — wird von JS übergeben (z.B. TVSpielfilm-UA)
                     @android.webkit.JavascriptInterface
-                    public void fetchUrl(String reqId, String urlStr) {
+                    public void fetchUrl(String reqId, String urlStr, String userAgent) {
+                        final String ua = (userAgent != null && !userAgent.isEmpty())
+                            ? userAgent : "StreamHub/3.0.8";
                         new Thread(() -> {
                             HttpURLConnection conn = null;
                             try {
@@ -344,8 +347,8 @@ public class MainActivity extends BridgeActivity {
                                     conn = (HttpURLConnection) u.openConnection();
                                     conn.setInstanceFollowRedirects(true);
                                     conn.setConnectTimeout(6000);
-                                    conn.setReadTimeout(8000);
-                                    conn.setRequestProperty("User-Agent", "StreamHub/3.0.8");
+                                    conn.setReadTimeout(10000);
+                                    conn.setRequestProperty("User-Agent", ua);
                                     int status = conn.getResponseCode();
                                     if (status == HttpURLConnection.HTTP_MOVED_TEMP
                                         || status == HttpURLConnection.HTTP_MOVED_PERM
