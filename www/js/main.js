@@ -118,12 +118,25 @@ function attachEventListeners() {
 
         searchInput.addEventListener('click', (e) => {
             e.stopPropagation();
+            // P5: Always focus first — this is what triggers the Android keyboard via user gesture
+            searchInput.focus();
+            try { window.AndroidNativeTheme?.showKeyboard?.(); } catch (_) {}
             if (!searchInput.value.trim()) {
                 const dropdown = document.getElementById('searchHistoryDropdown');
                 if (dropdown && dropdown.style.display === 'block') hideSearchHistoryDropdown();
                 else showSearchHistoryDropdown();
             }
         });
+
+        const searchBoxEl = searchInput.closest('.search-box');
+        if (searchBoxEl) {
+            searchBoxEl.addEventListener('click', (e) => {
+                if (e.target !== searchInput) {
+                    searchInput.focus();
+                    try { window.AndroidNativeTheme?.showKeyboard?.(); } catch (_) {}
+                }
+            });
+        }
 
         searchInput.addEventListener('input', () => {
             if (!searchInput.value.trim()) {
@@ -276,6 +289,12 @@ function attachEventListeners() {
     }
 
     if (loadMore) loadMore.addEventListener('click', displayMoreResults);
+
+    // P1: Update checker button
+    const checkUpdateBtn = document.getElementById('checkUpdateBtn');
+    if (checkUpdateBtn) checkUpdateBtn.addEventListener('click', () => {
+        if (typeof checkForUpdate === 'function') checkForUpdate();
+    });
 
     // Hamburger-Menü
     if (hamburgerMenu) {
@@ -809,6 +828,8 @@ function init() {
         loadRecentlyWatched();
         renderSearchChips();
         loadDefaultContent();
+        // P2: Init home tabs after default content is loaded
+        initHomeTabs();
 
         setTimeout(() => syncAllSelects(), 350);
         setTimeout(() => checkAbosForNewContent(), 3000);
@@ -833,3 +854,81 @@ if (typeof document !== 'undefined') {
 }
 
 console.log('[main.js] loaded');
+
+// ── P2: Home Tabs (Vorschläge / Live) ────────────────────────────────────────
+
+function setHomeTab(tab) {
+    localStorage.setItem('streamhub_home_tab', tab);
+    document.querySelectorAll('.home-tab').forEach(b =>
+        b.classList.toggle('active', b.dataset.tab === tab));
+    const videoGrid = document.getElementById('videoGrid');
+    const homeLiveGrid = document.getElementById('homeLiveGrid');
+    const loadMoreContainer = document.querySelector('.load-more-container');
+    const sentinel = document.getElementById('loadMoreSentinel');
+    if (tab === 'live') {
+        if (videoGrid) videoGrid.style.display = 'none';
+        if (loadMoreContainer) loadMoreContainer.style.display = 'none';
+        if (sentinel) sentinel.style.display = 'none';
+        if (homeLiveGrid) {
+            homeLiveGrid.style.display = 'grid';
+            if (!homeLiveGrid.children.length && typeof renderHomeLiveChannels === 'function') {
+                renderHomeLiveChannels(homeLiveGrid);
+            }
+        }
+    } else {
+        if (videoGrid) videoGrid.style.display = '';
+        if (sentinel) sentinel.style.display = '';
+        if (homeLiveGrid) homeLiveGrid.style.display = 'none';
+        // Reload recommendations if grid is empty
+        if (videoGrid && !videoGrid.children.length && typeof loadDefaultContent === 'function') {
+            loadDefaultContent();
+        }
+    }
+}
+
+function initHomeTabs() {
+    const tabs = document.getElementById('homeTabs');
+    if (!tabs) return;
+    // Show tabs only on home page (no active query)
+    const isHome = !currentQuery;
+    tabs.style.display = isHome ? 'flex' : 'none';
+
+    // Restore saved preference
+    const savedTab = localStorage.getItem('streamhub_home_tab') || 'recommendations';
+    setHomeTab(savedTab);
+
+    // Wire up tab buttons
+    document.querySelectorAll('.home-tab').forEach(btn => {
+        // Remove old listeners by cloning
+        const fresh = btn.cloneNode(true);
+        btn.parentNode.replaceChild(fresh, btn);
+        fresh.addEventListener('click', () => setHomeTab(fresh.dataset.tab));
+    });
+}
+
+// Hide home tabs when searching, show when back on home
+(function patchNavigateForTabs() {
+    const _origNav = typeof navigateToPage !== 'undefined' ? navigateToPage : null;
+    // We patch via pages.js hook below — tabs are shown/hidden in loadDefaultContent
+})();
+
+// Also hide tabs during search and restore on home navigation
+if (typeof window !== 'undefined') {
+    window.addEventListener('streamhub:search', () => {
+        const tabs = document.getElementById('homeTabs');
+        const videoGrid = document.getElementById('videoGrid');
+        const homeLiveGrid = document.getElementById('homeLiveGrid');
+        const sentinel = document.getElementById('loadMoreSentinel');
+        if (tabs) tabs.style.display = 'none';
+        if (homeLiveGrid) homeLiveGrid.style.display = 'none';
+        if (videoGrid) videoGrid.style.display = '';
+        if (sentinel) sentinel.style.display = '';
+    });
+    window.addEventListener('streamhub:home', () => {
+        const tabs = document.getElementById('homeTabs');
+        if (tabs) tabs.style.display = 'flex';
+        // ensure correct tab state
+        const saved = localStorage.getItem('streamhub_home_tab') || 'recommendations';
+        setHomeTab(saved);
+    });
+}

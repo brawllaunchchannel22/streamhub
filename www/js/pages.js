@@ -165,6 +165,11 @@ function displayResults() {
             loadMoreContainer.style.display = currentDisplayItems.length > resultsPerPage ? 'block' : 'none';
         }
 
+        // P4: Initialize IntersectionObserver for auto-loading
+        if (currentDisplayItems.length > resultsPerPage) {
+            setTimeout(initLoadMoreObserver, 200);
+        }
+
         // Sortier-Buttons & Suchverlauf-Chips aktualisieren
         const sortBtns = document.getElementById('sortButtons');
         if (sortBtns) sortBtns.style.display = currentQuery ? 'flex' : 'none';
@@ -175,7 +180,11 @@ function displayResults() {
 }
 
 /** Lädt den nächsten Block von Ergebnissen ins Grid nach */
+let _loadingMore = false;
 function displayMoreResults() {
+    if (_loadingMore) return;
+    if (currentOffset + resultsPerPage >= currentDisplayItems.length) return;
+    _loadingMore = true;
     currentOffset += resultsPerPage;
     const toDisplay = currentDisplayItems.slice(currentOffset, currentOffset + resultsPerPage);
     renderDisplayItems(toDisplay);
@@ -185,7 +194,21 @@ function displayMoreResults() {
         const loadMoreContainer = document.querySelector('.load-more-container');
         if (loadMoreContainer) loadMoreContainer.style.display = 'none';
     }
+    _loadingMore = false;
 }
+
+/** P4: IntersectionObserver für automatisches Nachladen */
+let _loadMoreObserver = null;
+function initLoadMoreObserver() {
+    const sentinel = document.getElementById('loadMoreSentinel');
+    if (!sentinel) return;
+    if (_loadMoreObserver) { _loadMoreObserver.disconnect(); _loadMoreObserver = null; }
+    _loadMoreObserver = new IntersectionObserver(entries => {
+        if (entries[0].isIntersecting) displayMoreResults();
+    }, { rootMargin: '400px' });
+    _loadMoreObserver.observe(sentinel);
+}
+if (typeof window !== 'undefined') window.initLoadMoreObserver = initLoadMoreObserver;
 
 /** Rendert Klick-Chips der letzten Suchanfragen unter der Suche */
 function renderSearchChips() {
@@ -753,7 +776,56 @@ function loadLiveChannels() {
         else card.addEventListener('click', () => playLiveChannel(channel));
         grid.appendChild(card);
     });
+
+    // P3: Apply any already-fetched EPG data to the new cards
+    if (typeof updateLiveCardsWithEPG === 'function') setTimeout(updateLiveCardsWithEPG, 100);
 }
+
+// ── P2: Home Live Grid ────────────────────────────────────────────────────────
+
+function renderHomeLiveChannels(grid) {
+    if (!grid) return;
+    grid.innerHTML = '';
+    const isKids = getActiveProfile().isKids;
+    const channelsToRender = [...liveChannels].sort((a, b) => {
+        if (isKids) {
+            if (a.channel === 'KiKA') return -1;
+            if (b.channel === 'KiKA') return 1;
+        }
+        return 0;
+    });
+    channelsToRender.forEach(channel => {
+        const card = document.createElement('div');
+        card.className = 'live-channel-card';
+        const colors = senderColors[channel.channel] || senderColors.DEFAULT;
+        const liveThumbId = `homethumb-${++thumbIdCounter}`;
+        const liveGradient = `linear-gradient(135deg, ${colors[0]}, ${colors[1]})`;
+        card.innerHTML = `
+            <div class="live-channel-thumbnail" id="${liveThumbId}" style="background:${liveGradient}">
+                <div class="live-badge"><i class="fas fa-circle"></i> LIVE</div>
+                <i class="fas fa-broadcast-tower live-tower-icon" style="font-size:3rem;opacity:0.3;"></i>
+            </div>
+            <div class="live-channel-info">
+                <h3>${channel.name}</h3>
+                <span class="channel-badge" style="background:${colors[0]}">${channel.channel}</span>
+            </div>
+        `;
+        const idx = channelsToRender.indexOf(channel);
+        setTimeout(() => {
+            const el = document.getElementById(liveThumbId);
+            if (el) queueRealThumbnail(channel.url, simpleHash('homelive_' + channel.name), el, liveGradient);
+        }, 400 + idx * 600);
+        if (typeof bindSafeTap === 'function') bindSafeTap(card, () => playLiveChannel(channel), { preventDefault: false });
+        else card.addEventListener('click', () => playLiveChannel(channel));
+        grid.appendChild(card);
+    });
+    // Apply EPG data if already cached, or fetch silently in background
+    if (typeof updateHomeLiveCardsWithEPG === 'function') setTimeout(updateHomeLiveCardsWithEPG, 100);
+    if (typeof loadEPG === 'function' && (!window._epgCache || Object.keys(window._epgCache).length === 0)) {
+        loadEPG(true);
+    }
+}
+if (typeof window !== 'undefined') window.renderHomeLiveChannels = renderHomeLiveChannels;
 
 function playLiveChannel(channel) {
     try {
@@ -794,16 +866,37 @@ function playLiveChannel(channel) {
 
         if (channel.url.includes('.m3u8') && typeof Hls !== 'undefined') {
             if (Hls.isSupported()) {
-                hlsInstance = new Hls();
+                hlsInstance = new Hls({
+                    enableWorker: true,
+                    lowLatencyMode: false,
+                    backBufferLength: 60
+                });
                 hlsInstance.loadSource(channel.url);
                 hlsInstance.attachMedia(videoPlayer);
                 hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => videoPlayer.play().catch(() => {}));
+                hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+                    if (data && data.fatal) {
+                        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                            hlsInstance.startLoad();
+                        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                            hlsInstance.recoverMediaError();
+                        } else {
+                            try { hlsInstance.destroy(); } catch (_) {}
+                            hlsInstance = null;
+                            videoPlayer.src = channel.url;
+                            videoPlayer.load();
+                            videoPlayer.play().catch(() => {});
+                        }
+                    }
+                });
             } else if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
                 videoPlayer.src = channel.url;
+                videoPlayer.load();
                 videoPlayer.play().catch(() => {});
             }
         } else {
             videoPlayer.src = channel.url;
+            videoPlayer.load();
             videoPlayer.play().catch(() => {});
         }
     } catch (error) {

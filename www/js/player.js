@@ -536,18 +536,41 @@ function loadVideoSource(videoUrl, resumeTime = 0) {
 
         if (videoUrl.includes('.m3u8') && typeof Hls !== 'undefined') {
             if (Hls.isSupported()) {
-                hlsInstance = new Hls();
+                hlsInstance = new Hls({
+                    enableWorker: true,
+                    lowLatencyMode: false,
+                    backBufferLength: 60
+                });
                 hlsInstance.loadSource(videoUrl);
                 hlsInstance.attachMedia(videoPlayer);
                 hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
                     videoPlayer.play().catch(err => console.warn('Play failed:', err));
                 });
+                hlsInstance.on(Hls.Events.ERROR, (event, data) => {
+                    if (data && data.fatal) {
+                        console.warn('[HLS] Fatal error:', data.type, data.details);
+                        if (data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+                            hlsInstance.startLoad();
+                        } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+                            hlsInstance.recoverMediaError();
+                        } else {
+                            // Fallback to native HTML5 video playback (Android WebView native HLS)
+                            try { hlsInstance.destroy(); } catch (_) {}
+                            hlsInstance = null;
+                            videoPlayer.src = videoUrl;
+                            videoPlayer.load();
+                            videoPlayer.play().catch(err => console.warn('Native fallback play failed:', err));
+                        }
+                    }
+                });
             } else if (videoPlayer.canPlayType('application/vnd.apple.mpegurl')) {
                 videoPlayer.src = videoUrl;
+                videoPlayer.load();
                 videoPlayer.play().catch(err => console.warn('Play failed:', err));
             }
         } else {
             videoPlayer.src = videoUrl;
+            videoPlayer.load();
             videoPlayer.play().catch(err => console.warn('Play failed:', err));
         }
     } catch (error) {

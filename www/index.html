@@ -648,12 +648,28 @@
                         <p class="setting-description">Löscht temporäre Dateien und Thumbnails</p>
                     </div>
                 </div>
+                <!-- P1: Update section -->
+                <div class="settings-section" id="updateSection">
+                    <h3><i class="fas fa-sync-alt" style="color:var(--primary-color,#6366f1);margin-right:.5rem;"></i>Updates</h3>
+                    <div class="setting-item">
+                        <p class="setting-description" id="updateStatusText">Version <strong id="updateCurrentVersion">3.0.8</strong> ist installiert.</p>
+                        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;">
+                            <button id="checkUpdateBtn" class="btn-secondary"><i class="fas fa-sync-alt"></i> Nach Updates suchen</button>
+                            <span id="updateSpinner" style="display:none"><i class="fas fa-spinner fa-spin"></i></span>
+                        </div>
+                        <div id="updateAvailableBox" style="display:none;margin-top:12px;padding:12px;background:rgba(99,102,241,0.12);border-radius:10px;border:1px solid rgba(99,102,241,0.3);">
+                            <p style="margin:0 0 8px;font-weight:600;">Update verfügbar: <span id="updateNewVersion"></span></p>
+                            <p id="updateChangelog" style="font-size:0.82rem;color:var(--text-secondary);margin:0 0 10px;white-space:pre-wrap;"></p>
+                            <button id="downloadUpdateBtn" class="btn-primary-inline"><i class="fas fa-download"></i> Herunterladen &amp; Installieren</button>
+                        </div>
+                    </div>
+                </div>
                 <div class="settings-section settings-about-card">
                     <h3><i class="fas fa-tv" style="color:var(--primary-color,#6366f1);margin-right:.5rem;"></i>Über StreamHub</h3>
                     <div class="about-app-header">
                         <div class="about-app-title">
                             <strong>StreamHub</strong>
-                            <span class="version-badge" data-app-version>v3.0.6</span>
+                            <span class="version-badge" data-app-version>v3.0.8</span>
                             <span id="settingsPlatformBadge" class="platform-badge">Desktop / Android</span>
                         </div>
                         <p class="setting-description">Freie Open-Source-Mediathek-App (MIT-Lizenz) &mdash; ohne Werbung, Tracker oder externe CDNs.</p>
@@ -681,6 +697,15 @@
                     </div>
                 </div>
             </div>
+            <!-- P2: Home Tabs (Vorschläge / Live) -->
+            <div id="homeTabs" class="home-tabs" style="display:none;">
+                <button class="home-tab active" data-tab="recommendations" id="tabRecommendations">
+                    <i class="fas fa-fire"></i> Vorschläge
+                </button>
+                <button class="home-tab" data-tab="live" id="tabLive">
+                    <i class="fas fa-circle" style="color:#ef4444;font-size:0.6em;vertical-align:middle;margin-right:2px;"></i> Live
+                </button>
+            </div>
             <!-- Search history chips (shown while searching) -->
             <div id="searchChipsRow" class="search-chips-row" style="display:none;"></div>
             
@@ -696,12 +721,16 @@
             </div>
             
             <div class="video-grid" id="videoGrid"></div>
+            <!-- P2: Home Live Grid -->
+            <div id="homeLiveGrid" class="live-channels-grid" style="display:none;"></div>
             
+            <!-- P4: IntersectionObserver sentinel (replaces manual load-more button) -->
             <div class="load-more-container" style="display: none;">
                 <button id="loadMore" class="btn-secondary">
                     <i class="fas fa-chevron-down"></i> Mehr laden
                 </button>
             </div>
+            <div id="loadMoreSentinel" style="height:4px;width:100%;"></div>
         </section>
     </main>
 
@@ -709,7 +738,7 @@
     <footer class="footer">
         <div class="footer-content">
             <div class="footer-section">
-                <h4>StreamHub <span class="version-badge" data-app-version>v3.0.6</span></h4>
+                <h4>StreamHub <span class="version-badge" data-app-version>v3.0.8</span></h4>
                 <p>Deine zentrale Plattform für deutsche öffentlich-rechtliche Inhalte.</p>
             </div>
             <div class="footer-section">

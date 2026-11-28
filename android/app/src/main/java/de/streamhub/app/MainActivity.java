@@ -10,24 +10,34 @@ import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.Icon;
+import android.net.Uri;
 import android.os.Build;
+import android.os.Environment;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.os.VibratorManager;
+import android.provider.Settings;
 import android.util.Rational;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.widget.FrameLayout;
 import android.os.Bundle;
 import androidx.activity.OnBackPressedCallback;
+import androidx.core.content.FileProvider;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebChromeClient;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -88,6 +98,12 @@ public class MainActivity extends BridgeActivity {
                 WebSettings settings = webView.getSettings();
                 settings.setMediaPlaybackRequiresUserGesture(false);
                 settings.setJavaScriptEnabled(true);
+                settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+                settings.setDomStorageEnabled(true);
+                settings.setAllowContentAccess(true);
+                settings.setAllowFileAccess(true);
+                webView.setFocusable(true);
+                webView.setFocusableInTouchMode(true);
 
                 // Override Capacitor's default BridgeWebChromeClient which immediately calls
                 // callback.onCustomViewHidden() and causes black-video/audio-only bugs.
@@ -299,6 +315,85 @@ public class MainActivity extends BridgeActivity {
                             } catch (Exception e) { /* fallback */ }
                         }
                         return "{}";
+                    }
+
+                    // P5: Native keyboard trigger fallback
+                    @android.webkit.JavascriptInterface
+                    public void showKeyboard() {
+                        runOnUiThread(() -> {
+                            try {
+                                WebView wv = getBridge().getWebView();
+                                if (wv != null) {
+                                    wv.requestFocus();
+                                    InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+                                    if (imm != null) imm.showSoftInput(wv, InputMethodManager.SHOW_IMPLICIT);
+                                }
+                            } catch (Exception e) { e.printStackTrace(); }
+                        });
+                    }
+
+                    // P1: Download APK and launch system package installer
+                    @android.webkit.JavascriptInterface
+                    public void downloadAndInstallApk(String url) {
+                        new Thread(() -> {
+                            try {
+                                String currentUrl = url;
+                                HttpURLConnection conn = null;
+                                for (int redirects = 0; redirects < 5; redirects++) {
+                                    URL apkUrl = new URL(currentUrl);
+                                    conn = (HttpURLConnection) apkUrl.openConnection();
+                                    conn.setInstanceFollowRedirects(true);
+                                    conn.setConnectTimeout(15000);
+                                    conn.setReadTimeout(120000);
+                                    conn.setRequestProperty("User-Agent", "StreamHub-Android");
+                                    int status = conn.getResponseCode();
+                                    if (status == HttpURLConnection.HTTP_MOVED_TEMP
+                                        || status == HttpURLConnection.HTTP_MOVED_PERM
+                                        || status == 307 || status == 308) {
+                                        String next = conn.getHeaderField("Location");
+                                        conn.disconnect();
+                                        if (next == null) break;
+                                        currentUrl = next;
+                                    } else {
+                                        break;
+                                    }
+                                }
+                                File cacheDir = getCacheDir();
+                                File apkFile = new File(cacheDir, "streamhub-update.apk");
+                                try (InputStream is = conn.getInputStream();
+                                     FileOutputStream fos = new FileOutputStream(apkFile)) {
+                                    byte[] buf = new byte[8192];
+                                    int len;
+                                    while ((len = is.read(buf)) != -1) fos.write(buf, 0, len);
+                                }
+                                conn.disconnect();
+                                runOnUiThread(() -> {
+                                    try {
+                                        Uri apkUri = FileProvider.getUriForFile(
+                                            MainActivity.this,
+                                            getPackageName() + ".fileprovider",
+                                            apkFile
+                                        );
+                                        Intent intent = new Intent(Intent.ACTION_VIEW);
+                                        intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+                                        intent.setFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                                        startActivity(intent);
+                                        WebView wv = getBridge().getWebView();
+                                        if (wv != null) wv.evaluateJavascript("window._onApkInstallStarted && window._onApkInstallStarted()", null);
+                                    } catch (Exception e) {
+                                        String msg = (e.getMessage() != null ? e.getMessage() : "Install error").replace("'", "").replace("\n", " ");
+                                        WebView wv = getBridge().getWebView();
+                                        if (wv != null) wv.evaluateJavascript("window._onApkInstallError && window._onApkInstallError('" + msg + "')", null);
+                                    }
+                                });
+                            } catch (Exception e) {
+                                String msg = (e.getMessage() != null ? e.getMessage() : "Download error").replace("'", "").replace("\n", " ");
+                                runOnUiThread(() -> {
+                                    WebView wv = getBridge().getWebView();
+                                    if (wv != null) wv.evaluateJavascript("window._onApkDownloadError && window._onApkDownloadError('" + msg + "')", null);
+                                });
+                            }
+                        }).start();
                     }
                 }, "AndroidNativeTheme");
             }

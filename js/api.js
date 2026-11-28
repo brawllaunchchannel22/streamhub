@@ -16,11 +16,38 @@
 
 // ── Empfehlungen & Personalisierte Startseite ───────────────────────────────
 
+/** Hilfsfunktion: MediathekViewWeb POST mit Timeout & automatischem Retry */
+async function fetchMediathekWithRetry(payload, retries = 2, timeoutMs = 12000) {
+    let lastError;
+    for (let attempt = 0; attempt <= retries; attempt++) {
+        try {
+            const opts = {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain' },
+                body: JSON.stringify(payload)
+            };
+            if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+                opts.signal = AbortSignal.timeout(timeoutMs);
+            }
+            const res = await fetch(API_URL, opts);
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return await res.json();
+        } catch (err) {
+            lastError = err;
+            if (attempt < retries) {
+                await new Promise(r => setTimeout(r, 400 * (attempt + 1)));
+            }
+        }
+    }
+    throw lastError;
+}
+
 /** Lädt personalisierte bzw. Kinder-Empfehlungen auf der Startseite */
 async function loadDefaultContent() {
     try {
         console.log('[API] loadDefaultContent()');
         currentPage = 'home';
+        if (typeof window !== 'undefined') window.dispatchEvent(new Event('streamhub:home'));
         const isKids = getActiveProfile().isKids;
         if (sectionTitle) {
             const titleHtml = isKids
@@ -85,12 +112,13 @@ async function loadRecommendations() {
                 queries: [{ fields: ['channel'], query: 'KiKA' }],
                 sortBy: 'timestamp', sortOrder: 'desc', future: true, offset, size: 100
             });
-            const [resA, resB] = await Promise.all([
-                fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(kidsPayload(offA)) }),
-                fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(kidsPayload(offB)) })
+            const [settledA, settledB] = await Promise.allSettled([
+                fetchMediathekWithRetry(kidsPayload(offA)),
+                fetchMediathekWithRetry(kidsPayload(offB))
             ]);
-            const [dataA, dataB] = await Promise.all([resA.json(), resB.json()]);
-            results = [...(dataA.result?.results || []), ...(dataB.result?.results || [])];
+            const dataA = settledA.status === 'fulfilled' ? settledA.value : null;
+            const dataB = settledB.status === 'fulfilled' ? settledB.value : null;
+            results = [...(dataA?.result?.results || []), ...(dataB?.result?.results || [])];
             results = filterKidsSafe(results);
         } else {
             // Standard: personalisierte Anfrage + zufällige Kategorie parallel
@@ -110,12 +138,13 @@ async function loadRecommendations() {
                 sortBy: 'timestamp', sortOrder: 'desc', future: true, offset, size: 100
             });
 
-            const [resA, resB] = await Promise.all([
-                fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(makePayload(catA)) }),
-                fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(makePayload(catB)) })
+            const [settledA, settledB] = await Promise.allSettled([
+                fetchMediathekWithRetry(makePayload(catA)),
+                fetchMediathekWithRetry(makePayload(catB))
             ]);
-            const [dataA, dataB] = await Promise.all([resA.json(), resB.json()]);
-            results = [...(dataA.result?.results || []), ...(dataB.result?.results || [])];
+            const dataA = settledA.status === 'fulfilled' ? settledA.value : null;
+            const dataB = settledB.status === 'fulfilled' ? settledB.value : null;
+            results = [...(dataA?.result?.results || []), ...(dataB?.result?.results || [])];
         }
 
         if (results.length > 0) {
@@ -171,6 +200,7 @@ async function performSearch(query) {
     displayedResults = [];
 
     if (typeof navigateToPage === 'function') navigateToPage('home');
+    if (typeof window !== 'undefined') window.dispatchEvent(new Event('streamhub:search'));
 
     try {
         console.log('[API] Searching for:', query);
@@ -206,15 +236,7 @@ async function performSearch(query) {
                 size: 200
             };
 
-        const response = await fetch(API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain' },
-            body: JSON.stringify(payload)
-        });
-
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-        const data = await response.json();
+        const data = await fetchMediathekWithRetry(payload);
         let rawResults = data.result?.results || [];
         if (getActiveProfile().isKids) {
             rawResults = filterKidsSafe(rawResults);
@@ -232,10 +254,14 @@ async function performSearch(query) {
         console.error('[API] Search error:', error);
         showEmpty(true);
         if (emptyState) {
+            const safeQuery = String(query || '').replace(/'/g, "\\'");
             emptyState.innerHTML = `
                 <i class="fas fa-exclamation-triangle"></i>
                 <h3>Fehler beim Laden</h3>
-                <p>${error.message}</p>
+                <p>Verbindung zur Mediathek fehlgeschlagen (${error.message || 'Netzwerkfehler'}).</p>
+                <button class="btn-primary-inline" style="margin-top:12px;" onclick="performSearch('${safeQuery}')">
+                    <i class="fas fa-redo"></i> Erneut versuchen
+                </button>
             `;
         }
     } finally {
@@ -598,74 +624,257 @@ async function checkAbosForNewContent() {
 // ── EPG (Elektronischer Programmführer) ───────────────────────────────────────
 
 /** Lädt das aktuelle TV-Programm der wichtigsten öffentlich-rechtlichen Sender über xmltv.se */
-async function loadEPG() {
+async function loadEPG(silent = false) {
     const epgContainer = document.getElementById('liveEpgContainer');
-    if (!epgContainer) return;
+    if (!silent && !epgContainer) return;
 
-    epgContainer.innerHTML = '<p style="color:var(--text-secondary);font-size:0.85rem;padding:0.5rem 0;"><i class="fas fa-spinner fa-spin"></i> Lade Programm...</p>';
+    if (!silent && epgContainer) {
+        epgContainer.innerHTML = '<p style="color:var(--text-secondary);font-size:0.85rem;padding:0.5rem 0;"><i class="fas fa-spinner fa-spin"></i> Lade Programm...</p>';
+    }
 
     const epgChannelMap = [
-        { name: 'Das Erste HD', id: 'das-erste.de' },
-        { name: 'ZDF HD',       id: 'zdf.de' },
-        { name: 'ARD alpha',    id: 'ard-alpha.de' },
-        { name: '3sat HD',      id: '3sat.de' },
-        { name: 'ZDFneo',       id: 'zdfneo.de' },
-        { name: 'ARTE',         id: 'arte.de' },
-        { name: 'Phoenix HD',   id: 'phoenix.de' },
-        { name: 'tagesschau24', id: 'tagesschau24.de' }
+        { name: 'Das Erste HD',  id: 'das-erste.de' },
+        { name: 'ZDF HD',        id: 'zdf.de' },
+        { name: 'ARD alpha',     id: 'ard-alpha.de' },
+        { name: '3sat HD',       id: '3sat.de' },
+        { name: 'ZDFneo',        id: 'zdfneo.de' },
+        { name: 'ZDFinfo',       id: 'zdfinfo.de' },
+        { name: 'ARTE Deutsch',  id: 'arte.de' },
+        { name: 'Phoenix HD',    id: 'phoenix.de' },
+        { name: 'tagesschau24',  id: 'tagesschau24.de' },
+        { name: 'ONE HD',        id: 'one.ard.de' },
+        { name: 'KiKA HD',       id: 'kika.de' },
+        { name: 'BR Fernsehen',  id: 'br-fernsehen-sued.de' },
+        { name: 'hr-fernsehen',  id: 'hr-fernsehen.de' },
+        { name: 'MDR Sachsen',   id: 'mdr-sachsen.de' },
+        { name: 'NDR Fernsehen', id: 'ndr-niedersachsen.de' },
+        { name: 'rbb Fernsehen', id: 'rbb-berlin.de' },
+        { name: 'SWR BW HD',     id: 'swr-fernsehen-bw.de' },
+        { name: 'WDR HD',        id: 'wdr-fernsehen.de' }
     ];
 
     const now = new Date();
     const pad = n => String(n).padStart(2, '0');
     const todayStr = `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}`;
+    const nowMs = now.getTime();
+
+    const fetched = await Promise.allSettled(epgChannelMap.map(async ch => {
+        const res = await fetch(`https://xmltv.se/${ch.id}/${todayStr}.json`, { signal: AbortSignal.timeout(5000) });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const programmes = data.programmes || [];
+        const current = programmes.find(p => {
+            const start = new Date(p.start).getTime();
+            const stop = new Date(p.stop).getTime();
+            return nowMs >= start && nowMs < stop;
+        });
+        if (!current) return null;
+        const next = programmes[programmes.indexOf(current) + 1] || null;
+        return { ch, current, next };
+    }));
 
     let rows = '';
     let fetchedAny = false;
 
-    for (const ch of epgChannelMap) {
-        try {
-            const res = await fetch(`https://xmltv.se/${ch.id}/${todayStr}.json`, { signal: AbortSignal.timeout(4000) });
-            if (!res.ok) continue;
-            const data = await res.json();
-            const programmes = data.programmes || [];
+    for (const item of fetched) {
+        if (item.status !== 'fulfilled' || !item.value) continue;
+        const { ch, current, next } = item.value;
+        fetchedAny = true;
 
-            const nowMs = now.getTime();
-            const current = programmes.find(p => {
-                const start = new Date(p.start).getTime();
-                const stop = new Date(p.stop).getTime();
-                return nowMs >= start && nowMs < stop;
-            });
-            if (!current) continue;
+        // P3: Populate global EPG cache for live channel cards
+        if (typeof window._epgCache !== 'undefined') {
+            window._epgCache[ch.name] = {
+                nowTitle:  current.title || '',
+                nowStart:  current.start || null,
+                nowEnd:    current.stop  || null,
+                nextTitle: next ? (next.title || '') : '',
+                nextStart: next ? (next.start || null) : null
+            };
+        }
 
-            const next = programmes[programmes.indexOf(current) + 1] || null;
-            fetchedAny = true;
+        const startTime = new Date(current.start);
+        const stopTime = current.stop ? new Date(current.stop) : null;
+        const timeStr = `${pad(startTime.getHours())}:${pad(startTime.getMinutes())}` +
+            (stopTime ? ` – ${pad(stopTime.getHours())}:${pad(stopTime.getMinutes())}` : '');
+        const nextTimeStr = next && next.start
+            ? ` (${pad(new Date(next.start).getHours())}:${pad(new Date(next.start).getMinutes())})`
+            : '';
 
-            const startTime = new Date(current.start);
-            const timeStr = `${pad(startTime.getHours())}:${pad(startTime.getMinutes())}`;
-
-            rows += `
-                <div class="epg-row">
-                    <div class="epg-channel-name">${ch.name}</div>
-                    <div class="epg-now">
-                        <div class="epg-title">${current.title || '–'}</div>
-                        <div class="epg-time"><i class="fas fa-circle" style="font-size:0.5rem;vertical-align:middle;color:#22c55e;"></i> Seit ${timeStr}</div>
-                    </div>
-                    <div class="epg-next">${next ? `<i class="fas fa-arrow-right" style="font-size:0.7rem;margin-right:4px;opacity:0.5;"></i>${next.title}` : ''}</div>
-                </div>`;
-        } catch { /* Timeout/Netzwerk ignorieren */ }
+        rows += `
+            <div class="epg-row">
+                <div class="epg-channel-name">${ch.name}</div>
+                <div class="epg-now">
+                    <div class="epg-title">${current.title || '–'}</div>
+                    <div class="epg-time"><i class="fas fa-circle" style="font-size:0.5rem;vertical-align:middle;color:#22c55e;"></i> ${timeStr}</div>
+                </div>
+                <div class="epg-next">${next ? `<i class="fas fa-arrow-right" style="font-size:0.7rem;margin-right:4px;opacity:0.5;"></i>${next.title}${nextTimeStr}` : ''}</div>
+            </div>`;
     }
 
-    if (!fetchedAny) {
-        epgContainer.innerHTML = '<p style="color:var(--text-secondary);font-size:0.85rem;padding:0.5rem 0;">Programmdaten konnten nicht geladen werden.</p>';
-        return;
+    if (epgContainer) {
+        if (!fetchedAny) {
+            epgContainer.innerHTML = '<p style="color:var(--text-secondary);font-size:0.85rem;padding:0.5rem 0;">Programmdaten konnten nicht geladen werden.</p>';
+        } else {
+            epgContainer.innerHTML = `
+                <h3 style="font-size:0.9rem;font-weight:600;margin-bottom:0.75rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.05em;">
+                    <i class="fas fa-tv" style="color:var(--primary-color);margin-right:0.4rem;"></i>Jetzt im TV
+                </h3>
+                <div class="epg-strip">${rows}</div>
+            `;
+        }
     }
-
-    epgContainer.innerHTML = `
-        <h3 style="font-size:0.9rem;font-weight:600;margin-bottom:0.75rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.05em;">
-            <i class="fas fa-tv" style="color:var(--primary-color);margin-right:0.4rem;"></i>Jetzt im TV
-        </h3>
-        <div class="epg-strip">${rows}</div>
-    `;
+    // P3: Update live channel cards with fresh EPG data
+    if (typeof updateLiveCardsWithEPG === 'function') updateLiveCardsWithEPG();
+    if (typeof updateHomeLiveCardsWithEPG === 'function') updateHomeLiveCardsWithEPG();
 }
 
 console.log('[api.js] loaded');
+
+// ── P1: In-App Update Checker ─────────────────────────────────────────────────
+
+async function checkForUpdate() {
+    const btn = document.getElementById('checkUpdateBtn');
+    const spinner = document.getElementById('updateSpinner');
+    const statusText = document.getElementById('updateStatusText');
+    const availableBox = document.getElementById('updateAvailableBox');
+    if (!btn) return;
+    btn.disabled = true;
+    if (spinner) spinner.style.display = 'inline';
+    if (availableBox) availableBox.style.display = 'none';
+    try {
+        const res = await fetch(
+            'https://api.github.com/repos/brawllaunchchannel22/streamhub/releases/latest',
+            { signal: AbortSignal.timeout(10000) }
+        );
+        if (!res.ok) throw new Error('GitHub API: ' + res.status);
+        const data = await res.json();
+        const latestTag = (data.tag_name || '').replace(/^v/, '');
+        const currentVer = (typeof APP_VERSION !== 'undefined') ? APP_VERSION : '3.0.8';
+        const curVerEl = document.getElementById('updateCurrentVersion');
+        if (curVerEl) curVerEl.textContent = currentVer;
+        const isNewer = latestTag && latestTag !== currentVer &&
+            latestTag.localeCompare(currentVer, undefined, { numeric: true }) > 0;
+        if (isNewer) {
+            const apkAsset = (data.assets || []).find(a => a.name.endsWith('.apk'));
+            const newVerEl = document.getElementById('updateNewVersion');
+            if (newVerEl) newVerEl.textContent = 'v' + latestTag;
+            const cl = data.body ? data.body.substring(0, 400) + (data.body.length > 400 ? '…' : '') : '';
+            const clEl = document.getElementById('updateChangelog');
+            if (clEl) clEl.textContent = cl;
+            if (availableBox) availableBox.style.display = 'block';
+            if (statusText) statusText.innerHTML = 'Update verfügbar! Aktuelle Version: <strong>' + currentVer + '</strong>';
+            const dlBtn = document.getElementById('downloadUpdateBtn');
+            if (dlBtn) {
+                dlBtn.onclick = () => {
+                    const url = apkAsset ? apkAsset.browser_download_url : data.html_url;
+                    if (window.AndroidNativeTheme?.downloadAndInstallApk && apkAsset) {
+                        dlBtn.disabled = true;
+                        dlBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Wird geladen...';
+                        const resetDlBtn = () => {
+                            dlBtn.disabled = false;
+                            dlBtn.innerHTML = '<i class="fas fa-download"></i> Herunterladen &amp; Installieren';
+                        };
+                        window._onApkInstallStarted = () => resetDlBtn();
+                        window._onApkDownloadError = (msg) => {
+                            resetDlBtn();
+                            if (statusText) statusText.innerHTML = '⚠️ Download fehlgeschlagen: ' + msg;
+                        };
+                        window._onApkInstallError = (msg) => {
+                            resetDlBtn();
+                            if (statusText) statusText.innerHTML = '⚠️ Installation fehlgeschlagen: ' + msg;
+                        };
+                        window.AndroidNativeTheme.downloadAndInstallApk(url);
+                        setTimeout(resetDlBtn, 60000);
+                    } else {
+                        window.open(url, '_blank');
+                    }
+                };
+            }
+        } else {
+            if (statusText) statusText.innerHTML = '✅ Du verwendest die aktuellste Version (<strong>' + currentVer + '</strong>).';
+            if (availableBox) availableBox.style.display = 'none';
+        }
+    } catch (e) {
+        if (statusText) statusText.innerHTML = '⚠️ Update-Prüfung fehlgeschlagen: ' + (e.message || e);
+        console.warn('[update] checkForUpdate error:', e);
+    } finally {
+        if (btn) btn.disabled = false;
+        if (spinner) spinner.style.display = 'none';
+    }
+}
+if (typeof window !== 'undefined') window.checkForUpdate = checkForUpdate;
+
+// ── P3: EPG data cache (populated by loadEPG, used by live channel cards) ────
+
+window._epgCache = {};   // key: channel.name → { nowTitle, nowStart, nowEnd, nextTitle, nextStart }
+
+/** Returns a formatted time string "HH:MM" from an ISO date string */
+function _epgFormatTime(dateStr) {
+    if (!dateStr) return '';
+    try {
+        const d = new Date(dateStr);
+        const h = d.getHours().toString().padStart(2, '0');
+        const m = d.getMinutes().toString().padStart(2, '0');
+        return h + ':' + m;
+    } catch { return ''; }
+}
+
+/** Update live channel cards with EPG data already in _epgCache */
+function updateLiveCardsWithEPG() {
+    const grid = document.getElementById('liveChannelsGrid');
+    if (!grid) return;
+    const cards = grid.querySelectorAll('.live-channel-card');
+    cards.forEach(card => {
+        const nameEl = card.querySelector('.live-channel-info h3');
+        if (!nameEl) return;
+        const channelName = nameEl.textContent.trim();
+        const epg = window._epgCache[channelName];
+        if (!epg) return;
+        let infoEl = card.querySelector('.live-epg-info');
+        if (!infoEl) {
+            infoEl = document.createElement('div');
+            infoEl.className = 'live-epg-info';
+            const infoParent = card.querySelector('.live-channel-info');
+            if (infoParent) infoParent.appendChild(infoEl);
+        }
+        const timeRange = (epg.nowStart ? _epgFormatTime(epg.nowStart) : '') +
+            (epg.nowEnd ? ' – ' + _epgFormatTime(epg.nowEnd) : '');
+        const nextPart = epg.nextTitle
+            ? `<div class="epg-next-label"><i class="fas fa-arrow-right" style="font-size:0.65rem;opacity:0.5;margin-right:3px;"></i>${epg.nextTitle}${epg.nextStart ? ' · ' + _epgFormatTime(epg.nextStart) : ''}</div>`
+            : '';
+        infoEl.innerHTML =
+            `<div class="epg-now-title">${epg.nowTitle || ''}</div>` +
+            (timeRange ? `<div class="epg-time-range"><i class="fas fa-circle" style="font-size:0.45rem;color:#22c55e;vertical-align:middle;margin-right:3px;"></i>${timeRange}</div>` : '') +
+            nextPart;
+    });
+}
+
+/** Same for the homeLiveGrid (P2) */
+function updateHomeLiveCardsWithEPG() {
+    const grid = document.getElementById('homeLiveGrid');
+    if (!grid) return;
+    const cards = grid.querySelectorAll('.live-channel-card');
+    cards.forEach(card => {
+        const nameEl = card.querySelector('.live-channel-info h3');
+        if (!nameEl) return;
+        const channelName = nameEl.textContent.trim();
+        const epg = window._epgCache[channelName];
+        if (!epg) return;
+        let infoEl = card.querySelector('.live-epg-info');
+        if (!infoEl) {
+            infoEl = document.createElement('div');
+            infoEl.className = 'live-epg-info';
+            const infoParent = card.querySelector('.live-channel-info');
+            if (infoParent) infoParent.appendChild(infoEl);
+        }
+        const timeRange = (epg.nowStart ? _epgFormatTime(epg.nowStart) : '') +
+            (epg.nowEnd ? ' – ' + _epgFormatTime(epg.nowEnd) : '');
+        const nextPart = epg.nextTitle
+            ? `<div class="epg-next-label"><i class="fas fa-arrow-right" style="font-size:0.65rem;opacity:0.5;margin-right:3px;"></i>${epg.nextTitle}${epg.nextStart ? ' · ' + _epgFormatTime(epg.nextStart) : ''}</div>`
+            : '';
+        infoEl.innerHTML =
+            `<div class="epg-now-title">${epg.nowTitle || ''}</div>` +
+            (timeRange ? `<div class="epg-time-range"><i class="fas fa-circle" style="font-size:0.45rem;color:#22c55e;vertical-align:middle;margin-right:3px;"></i>${timeRange}</div>` : '') +
+            nextPart;
+    });
+}

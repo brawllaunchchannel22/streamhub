@@ -4622,6 +4622,26 @@ kbd {
 
 /* Mobile Landscape Optimierung (wenn Handy gedreht ist: Breite > 576px, Höhe <= 580px) */
 @media (orientation: landscape) and (max-height: 580px) {
+    .navbar {
+        padding: 0 max(0.75rem, env(safe-area-inset-left, 0px)) 0 max(0.75rem, env(safe-area-inset-right, 0px));
+    }
+    .nav-container {
+        height: 52px;
+        gap: 0.5rem;
+    }
+    .nav-left {
+        gap: 0.5rem;
+        flex-shrink: 0;
+    }
+    .nav-categories {
+        display: none !important;
+    }
+    .hamburger-btn {
+        display: flex !important;
+    }
+    .logo span {
+        display: none;
+    }
     .modal {
         top: 0;
         height: 100vh;
@@ -4634,6 +4654,27 @@ kbd {
     }
     .video-player-container video {
         max-height: 75vh;
+    }
+    /* P6: Ensure search is always visible in landscape */
+    .search-container {
+        display: flex !important;
+        flex: 1 1 auto;
+        min-width: 0;
+    }
+    .search-box {
+        width: 200px !important;
+        max-width: 45vw !important;
+        min-width: 120px !important;
+        padding: 0.3rem 0.7rem !important;
+    }
+    .nav-right {
+        display: flex !important;
+        align-items: center;
+        gap: 0.4rem !important;
+        flex-shrink: 0;
+    }
+    .profile-nav-name {
+        display: none;
     }
 }
 
@@ -4713,3 +4754,73 @@ kbd {
     gap: 6px;
 }
 
+
+/* ── P2: Home Tabs (Vorschläge / Live) ───────────────────────────────────── */
+.home-tabs {
+    display: flex;
+    gap: 4px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    padding: 3px;
+    margin-bottom: 1rem;
+    width: fit-content;
+}
+.home-tab {
+    padding: 7px 18px;
+    border-radius: 8px;
+    border: none;
+    background: none;
+    color: var(--text-secondary, #94a3b8);
+    font-size: 0.9rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+.home-tab.active {
+    background: var(--surface-light, #334155);
+    color: var(--text-primary, #f1f5f9);
+}
+.home-tab:hover:not(.active) {
+    color: var(--text-primary, #f1f5f9);
+}
+
+/* ── P3: EPG info on live channel cards ──────────────────────────────────── */
+.live-epg-info {
+    margin-top: 6px;
+    font-size: 0.78rem;
+    color: var(--text-secondary, #94a3b8);
+    line-height: 1.4;
+}
+.live-epg-info .epg-now-title {
+    font-weight: 600;
+    color: var(--text-primary, #f1f5f9);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.live-epg-info .epg-time-range {
+    font-size: 0.74rem;
+    opacity: 0.8;
+}
+.live-epg-info .epg-next-label {
+    font-size: 0.72rem;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ── Adjust mobile search for small landscape screens ────────────────────── */
+@media (max-width: 576px) and (orientation: landscape) {
+    .search-container {
+        display: flex !important;
+    }
+    .search-box {
+        width: 130px !important;
+        padding: 0.3rem 0.6rem !important;
+    }
+}
