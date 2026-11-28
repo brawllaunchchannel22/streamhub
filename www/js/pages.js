@@ -738,11 +738,9 @@ function loadLiveChannels() {
     if (!grid) return;
     grid.innerHTML = '';
 
-    // Senderliste befüllen
-    _renderSenderListe();
-
     // Tabs einblenden und Toggle-Handler binden (einmalig)
     const viewTabs = document.getElementById('liveViewTabs');
+    const currentView = window._liveViewMode || 'grid';
     if (viewTabs) {
         viewTabs.style.display = 'flex';
         if (!viewTabs._tabsBound) {
@@ -752,24 +750,28 @@ function loadLiveChannels() {
                     viewTabs.querySelectorAll('.home-tab').forEach(b => b.classList.remove('active'));
                     btn.classList.add('active');
                     const view = btn.dataset.liveview;
+                    window._liveViewMode = view;
                     const g = document.getElementById('liveChannelsGrid');
                     const l = document.getElementById('liveChannelsList');
                     if (g) g.style.display = view === 'grid' ? 'grid' : 'none';
                     if (l) l.style.display = view === 'list' ? 'block' : 'none';
+                    if (view === 'list') _renderSenderListe();
                 });
             });
         }
     }
 
-    // Kacheln-Grid sichtbar (Standard), Senderliste versteckt
-    grid.style.display = 'grid';
     const listEl = document.getElementById('liveChannelsList');
-    if (listEl) listEl.style.display = 'none';
-    // Kacheln-Tab als aktiv markieren
+    grid.style.display = currentView === 'grid' ? 'grid' : 'none';
+    if (listEl) listEl.style.display = currentView === 'list' ? 'block' : 'none';
+
     const gridBtn = document.getElementById('liveViewGridBtn');
     const listBtn = document.getElementById('liveViewListBtn');
-    if (gridBtn) { gridBtn.classList.add('active'); }
-    if (listBtn) { listBtn.classList.remove('active'); }
+    if (gridBtn) gridBtn.classList.toggle('active', currentView === 'grid');
+    if (listBtn) listBtn.classList.toggle('active', currentView === 'list');
+
+    // Senderliste befüllen
+    _renderSenderListe();
 
     const isKids = getActiveProfile().isKids;
     const channelsToRender = [...liveChannels].sort((a, b) => {
@@ -803,7 +805,8 @@ function loadLiveChannels() {
         const liveIdx = liveChannels.indexOf(channel);
         setTimeout(() => {
             const el = document.getElementById(liveThumbId);
-            if (el) queueRealThumbnail(channel.url, liveCk, el, liveGradient);
+            // Nur Stream-Frame holen, wenn noch kein echtes EPG-Bild gesetzt wurde
+            if (el && !el.dataset.epgImg) queueRealThumbnail(channel.url, liveCk, el, liveGradient);
         }, 400 + liveIdx * 600);
 
         if (typeof bindSafeTap === 'function') bindSafeTap(card, () => playLiveChannel(channel), { preventDefault: false });
@@ -815,11 +818,86 @@ function loadLiveChannels() {
     if (typeof updateLiveCardsWithEPG === 'function') setTimeout(updateLiveCardsWithEPG, 100);
 }
 
-/** Rendert die Senderliste (Listenansicht) mit anklickbaren Zeilen und EPG-Platzhaltern */
+/** Baut das chronologische Programm eines Senders für einen Tag */
+function _buildChannelScheduleHtml(channel, dayStr) {
+    const schedule = (window._epgDayCache && window._epgDayCache[dayStr] && window._epgDayCache[dayStr][channel.name]) || [];
+    if (!schedule.length) {
+        const msg = channel.name.startsWith('DW ')
+            ? 'Für diesen Sender sind keine Programmdaten verfügbar.'
+            : 'Für diesen Tag liegen aktuell keine Programmdaten vor.';
+        return `<div class="epg-schedule-empty">${msg}</div>`;
+    }
+
+    const nowMs = Date.now();
+    const isToday = (typeof getBerlinDateStr === 'function' ? dayStr === getBerlinDateStr(0) : true);
+    const fmt = (ms) => typeof _epgFormatTime === 'function' ? _epgFormatTime(ms) : '';
+    const esc = (s) => typeof _epgEsc === 'function' ? _epgEsc(s) : String(s || '');
+
+    return schedule.map(show => {
+        const isCurrent = isToday && nowMs >= show.startMs && nowMs < show.endMs;
+        const isPast = isToday && nowMs >= show.endMs;
+        const pct = isCurrent && typeof _epgProgressPct === 'function' ? _epgProgressPct(show.startMs, show.endMs) : null;
+        const rem = isCurrent && typeof _epgRemainingText === 'function' ? _epgRemainingText(show.endMs) : '';
+        const timeStr = `${fmt(show.startMs)} – ${fmt(show.endMs)}`;
+        const thumbHtml = show.image
+            ? `<img class="epg-sched-thumb" src="${esc(show.image)}" alt="${esc(show.title)}" loading="lazy" onerror="this.style.display='none'">`
+            : '';
+        const progressHtml = pct !== null
+            ? `<div class="live-epg-progress"><div class="live-epg-progress-bar" style="width:${pct}%"></div></div>`
+            : '';
+
+        return `
+            <div class="epg-sched-item${isCurrent ? ' is-current' : ''}${isPast ? ' is-past' : ''}" data-channel-name="${esc(channel.name)}">
+                ${thumbHtml}
+                <div class="epg-sched-body">
+                    <div class="epg-sched-time">
+                        <span>${timeStr}</span>
+                        ${isCurrent ? `<span class="epg-now-badge">JETZT${rem ? ' · ' + rem : ''}</span>` : ''}
+                    </div>
+                    <div class="epg-sched-title">${esc(show.title)}</div>
+                    ${show.subtitle ? `<div class="epg-sched-sub">${esc(show.subtitle)}</div>` : ''}
+                    ${show.description ? `<div class="epg-sched-desc">${esc(show.description)}</div>` : ''}
+                    ${progressHtml}
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+/** Rendert die Senderliste (Listenansicht) mit Tagesnavigation, Chronologie und anklickbaren Zeilen */
 function _renderSenderListe() {
     const listEl = document.getElementById('liveChannelsList');
     if (!listEl) return;
+
+    const todayStr = typeof getBerlinDateStr === 'function' ? getBerlinDateStr(0) : new Date().toISOString().slice(0, 10);
+    if (!window._epgSelectedDay) window._epgSelectedDay = todayStr;
+    if (!window._epgExpandedChannels) window._epgExpandedChannels = new Set();
+
+    const selectedDay = window._epgSelectedDay;
+    const isToday = selectedDay === todayStr;
+
     listEl.innerHTML = '';
+
+    // Tages-Navigation (Heute, Morgen, +2, +3)
+    const dayBar = document.createElement('div');
+    dayBar.className = 'epg-day-bar';
+    for (let offset = 0; offset < 4; offset++) {
+        const dStr = typeof getBerlinDateStr === 'function' ? getBerlinDateStr(offset) : todayStr;
+        const label = typeof getBerlinDayLabel === 'function' ? getBerlinDayLabel(offset) : dStr;
+        const btn = document.createElement('button');
+        btn.className = 'epg-day-btn' + (dStr === selectedDay ? ' active' : '');
+        btn.textContent = label;
+        btn.addEventListener('click', async () => {
+            window._epgSelectedDay = dStr;
+            _renderSenderListe();
+            if (typeof loadEPGForDay === 'function') {
+                await loadEPGForDay(dStr);
+                _renderSenderListe();
+            }
+        });
+        dayBar.appendChild(btn);
+    }
+    listEl.appendChild(dayBar);
 
     const isKids = getActiveProfile().isKids;
     const channelsToRender = [...liveChannels].sort((a, b) => {
@@ -830,27 +908,42 @@ function _renderSenderListe() {
         return 0;
     });
 
+    const dayScheduleMap = (window._epgDayCache && window._epgDayCache[selectedDay]) || {};
+    const fmt = (ms) => typeof _epgFormatTime === 'function' ? _epgFormatTime(ms) : '';
+    const esc = (s) => typeof _epgEsc === 'function' ? _epgEsc(s) : String(s || '');
+
     channelsToRender.forEach(channel => {
         const colors = senderColors[channel.channel] || senderColors.DEFAULT;
+        const wrap = document.createElement('div');
+        wrap.className = 'live-list-item-wrap';
+
         const row = document.createElement('div');
         row.className = 'live-list-row';
         row.dataset.channelName = channel.name;
         row.style.touchAction = 'manipulation';
 
-        // EPG aus Cache falls schon geladen
-        const epg = window._epgCache && window._epgCache[channel.name];
-        const epgTitle = epg && epg.nowTitle ? epg.nowTitle : '';
-        const epgTime = epg && epg.nowStart
-            ? (typeof _epgFormatTime === 'function' ? _epgFormatTime(epg.nowStart) : '') +
-              (epg.nowEnd ? ' – ' + (typeof _epgFormatTime === 'function' ? _epgFormatTime(epg.nowEnd) : '') : '')
-            : '';
-        const pct = (epg && typeof _epgProgressPct === 'function') ? _epgProgressPct(epg.nowStart, epg.nowEnd) : null;
-        const progressHtml = pct !== null
-            ? `<div class="live-epg-progress"><div class="live-epg-progress-bar" style="width:${pct}%"></div></div>`
-            : '';
-        const epgHtml = epgTitle
-            ? `<strong>${epgTitle}</strong>${epgTime ? ` <span style="opacity:0.75;font-size:0.82rem;">(${epgTime})</span>` : ''}${progressHtml}`
-            : '<span style="opacity:0.55;font-size:0.82rem;">EPG wird geladen…</span>';
+        const epg = isToday ? (window._epgCache && window._epgCache[channel.name]) : null;
+        const dayShows = dayScheduleMap[channel.name] || [];
+
+        let epgHtml = '';
+        if (isToday && epg && epg.nowTitle) {
+            const epgTime = (epg.nowStart ? fmt(epg.nowStart) : '') + (epg.nowEnd ? ' – ' + fmt(epg.nowEnd) : '');
+            const rem = typeof _epgRemainingText === 'function' ? _epgRemainingText(epg.nowEnd) : '';
+            const pct = typeof _epgProgressPct === 'function' ? _epgProgressPct(epg.nowStart, epg.nowEnd) : null;
+            const progressHtml = pct !== null
+                ? `<div class="live-epg-progress"><div class="live-epg-progress-bar" style="width:${pct}%"></div></div>`
+                : '';
+            epgHtml = `<strong>${esc(epg.nowTitle)}</strong>${epgTime ? ` <span style="opacity:0.8;font-size:0.8rem;">(${epgTime}${rem ? ' · ' + rem : ''})</span>` : ''}${progressHtml}`;
+        } else if (!isToday && dayShows.length > 0) {
+            const prime = dayShows.find(s => fmt(s.startMs) >= '20:00') || dayShows[0];
+            epgHtml = `<span>${dayShows.length} Sendungen · z. B. ${fmt(prime.startMs)} ${esc(prime.title)}</span>`;
+        } else if (channel.name.startsWith('DW ')) {
+            epgHtml = '<span style="opacity:0.6;font-size:0.82rem;">Live-Stream (kein EPG verfügbar)</span>';
+        } else {
+            epgHtml = '<span style="opacity:0.6;font-size:0.82rem;">Programmdaten werden geladen…</span>';
+        }
+
+        const isExpanded = window._epgExpandedChannels.has(channel.name);
 
         row.innerHTML = `
             <div class="live-list-logo" style="background:${colors[0]}">
@@ -860,20 +953,70 @@ function _renderSenderListe() {
                 <div class="live-list-name">${channel.name}</div>
                 <div class="live-list-epg">${epgHtml}</div>
             </div>
+            <button class="live-list-sched-btn${isExpanded ? ' active' : ''}" title="Tagesprogramm anzeigen" aria-label="Programm für ${channel.name}">
+                <i class="fas fa-calendar-alt"></i>
+            </button>
             <button class="live-list-play-btn" aria-label="${channel.name} abspielen" style="background:${colors[0]}">
                 <i class="fas fa-play"></i>
             </button>
         `;
 
-        // Gesamte Zeile anklickbar (inkl. Play-Button)
-        const playFn = () => playLiveChannel(channel);
+        // Gesamte Zeile startet Live-Wiedergabe
+        const playFn = (e) => {
+            if (e && e.target && e.target.closest && e.target.closest('.live-list-sched-btn')) return;
+            playLiveChannel(channel);
+        };
         if (typeof bindSafeTap === 'function') {
             bindSafeTap(row, playFn, { preventDefault: false });
         } else {
             row.addEventListener('click', playFn);
         }
 
-        listEl.appendChild(row);
+        wrap.appendChild(row);
+
+        // Aufklappbares Tagesprogramm
+        const schedBox = document.createElement('div');
+        schedBox.className = 'live-list-schedule';
+        schedBox.style.display = isExpanded ? 'block' : 'none';
+        if (isExpanded) {
+            schedBox.innerHTML = _buildChannelScheduleHtml(channel, selectedDay);
+            schedBox.querySelectorAll('.epg-sched-item').forEach(itemEl => {
+                const onItemTap = () => playLiveChannel(channel);
+                if (typeof bindSafeTap === 'function') bindSafeTap(itemEl, onItemTap, { preventDefault: false });
+                else itemEl.addEventListener('click', onItemTap);
+            });
+        }
+
+        const schedBtn = row.querySelector('.live-list-sched-btn');
+        if (schedBtn) {
+            const onToggleSched = async (e) => {
+                if (e && e.stopPropagation) e.stopPropagation();
+                if (window._epgExpandedChannels.has(channel.name)) {
+                    window._epgExpandedChannels.delete(channel.name);
+                    schedBtn.classList.remove('active');
+                    schedBox.style.display = 'none';
+                } else {
+                    window._epgExpandedChannels.add(channel.name);
+                    schedBtn.classList.add('active');
+                    schedBox.style.display = 'block';
+                    if (!window._epgDayCache || !window._epgDayCache[selectedDay]) {
+                        schedBox.innerHTML = '<div class="epg-schedule-empty"><i class="fas fa-spinner fa-spin"></i> Lade Programm…</div>';
+                        if (typeof loadEPGForDay === 'function') await loadEPGForDay(selectedDay);
+                    }
+                    schedBox.innerHTML = _buildChannelScheduleHtml(channel, selectedDay);
+                    schedBox.querySelectorAll('.epg-sched-item').forEach(itemEl => {
+                        const onItemTap = () => playLiveChannel(channel);
+                        if (typeof bindSafeTap === 'function') bindSafeTap(itemEl, onItemTap, { preventDefault: false });
+                        else itemEl.addEventListener('click', onItemTap);
+                    });
+                }
+            };
+            if (typeof bindSafeTap === 'function') bindSafeTap(schedBtn, onToggleSched, { stopPropagation: true });
+            else schedBtn.addEventListener('click', onToggleSched);
+        }
+
+        wrap.appendChild(schedBox);
+        listEl.appendChild(wrap);
     });
 }
 
@@ -953,13 +1096,30 @@ function playLiveChannel(channel) {
         const videoChannel = document.getElementById('videoChannel');
         const videoDescription = document.getElementById('videoDescription');
 
-        if (videoTitle) videoTitle.textContent = channel.name + ' - Live';
+        const epg = window._epgCache && window._epgCache[channel.name];
+        if (videoTitle) {
+            videoTitle.textContent = (epg && epg.nowTitle)
+                ? `${channel.name}: ${epg.nowTitle}`
+                : `${channel.name} - Live`;
+        }
         if (videoChannel) {
             const colors = senderColors[channel.channel] || senderColors.DEFAULT;
             videoChannel.textContent = channel.channel;
             videoChannel.style.background = colors[0];
         }
-        if (videoDescription) videoDescription.textContent = 'Live-Stream';
+        if (videoDescription) {
+            if (epg && epg.nowTitle) {
+                const fmt = (ms) => typeof _epgFormatTime === 'function' ? _epgFormatTime(ms) : '';
+                const rem = typeof _epgRemainingText === 'function' ? _epgRemainingText(epg.nowEnd) : '';
+                const tStr = epg.nowStart ? `${fmt(epg.nowStart)}${epg.nowEnd ? ' – ' + fmt(epg.nowEnd) : ''}` : '';
+                const parts = [`Live (${tStr}${rem ? ', ' + rem : ''})`];
+                if (epg.nowDescription) parts.push(epg.nowDescription);
+                if (epg.nextTitle) parts.push(`Danach (${fmt(epg.nextStart)}): ${epg.nextTitle}`);
+                videoDescription.textContent = parts.join(' — ');
+            } else {
+                videoDescription.textContent = 'Live-Stream';
+            }
+        }
 
         if (channel.url.includes('.m3u8') && typeof Hls !== 'undefined') {
             if (Hls.isSupported()) {
