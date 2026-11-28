@@ -714,24 +714,56 @@ async function loadEPG(silent = false) {
 
     const channelNames = Object.keys(TVS_CHANNEL_IDS);
 
+    /**
+     * Extrahiert Unix-Sekunden-Timestamp aus einem TVS-Broadcast-Objekt.
+     * TVS verwendet unterschiedliche Feldnamen je nach API-Version.
+     */
+    function _tvsTime(p, startOrEnd) {
+        if (startOrEnd === 'start') {
+            const v = p.timestart ?? p.start_time ?? p.startTime ?? p.start ?? p.from ?? null;
+            if (v === null) return 0;
+            const n = Number(v);
+            // Wenn Millisekunden (> Jahr 2000 in ms), umrechnen
+            return n > 1e12 ? Math.floor(n / 1000) : n;
+        } else {
+            const v = p.timeend ?? p.end_time ?? p.endTime ?? p.end ?? p.to ?? null;
+            if (v === null) return 0;
+            const n = Number(v);
+            return n > 1e12 ? Math.floor(n / 1000) : n;
+        }
+    }
+
     const fetched = await Promise.allSettled(channelNames.map(async (chName) => {
         const tvsId = TVS_CHANNEL_IDS[chName];
         const url = `https://live.tvspielfilm.de/static/broadcast/list/${tvsId}/${todayStr}`;
         const data = await _fetchJsonCorsFree(url, TVS_UA);
         if (!data) return null;
 
-        // TVS antwortet mit: { broadcasts: [...] } oder direkt Array
-        const list = Array.isArray(data) ? data
-                   : (data.broadcasts || data.items || data.data || []);
-        if (!list.length) return null;
+        // TVS antwortet mit: { broadcasts: [...] } oder direkt Array oder { data: [...] }
+        let list = Array.isArray(data) ? data
+                 : (data.broadcasts || data.items || data.data || data.result || []);
+        // Manchmal ist es ein Objekt mit einem einzigen Array-Wert
+        if (!Array.isArray(list)) {
+            const vals = Object.values(data).find(v => Array.isArray(v));
+            list = vals || [];
+        }
+        if (!list.length) {
+            console.warn(`[EPG] ${chName}: Leere Liste. Rohdaten:`, JSON.stringify(data).slice(0, 200));
+            return null;
+        }
 
-        // Finde laufende Sendung (TVS-Timestamps sind Unix-Sekunden)
+        // Finde laufende Sendung
         const current = list.find(p => {
-            const s = Number(p.timestart || p.start_time || p.startTime || 0);
-            const e = Number(p.timeend   || p.end_time   || p.endTime   || 0);
-            return nowSec >= s && nowSec < e;
+            const s = _tvsTime(p, 'start');
+            const e = _tvsTime(p, 'end');
+            return s > 0 && e > 0 && nowSec >= s && nowSec < e;
         });
-        if (!current) return null;
+
+        if (!current) {
+            // Debug: Ersten Eintrag loggen um Feldnamen zu sehen
+            console.warn(`[EPG] ${chName}: Keine laufende Sendung gefunden. Erstes Item:`, JSON.stringify(list[0]).slice(0, 300));
+            return null;
+        }
 
         const currentIdx = list.indexOf(current);
         const next = list[currentIdx + 1] || null;
@@ -753,11 +785,11 @@ async function loadEPG(silent = false) {
         const { chName, current, next } = item.value;
         fetchedAny = true;
 
-        const nowTitle  = current.title || current.name || '';
-        const nowStart  = Number(current.timestart || current.start_time || current.startTime || 0);
-        const nowEnd    = Number(current.timeend   || current.end_time   || current.endTime   || 0);
-        const nextTitle = next ? (next.title || next.name || '') : '';
-        const nextStart = next ? Number(next.timestart || next.start_time || next.startTime || 0) : 0;
+        const nowTitle  = current.title || current.name || current.show_title || current.showTitle || '';
+        const nowStart  = _tvsTime(current, 'start');
+        const nowEnd    = _tvsTime(current, 'end');
+        const nextTitle = next ? (next.title || next.name || next.show_title || next.showTitle || '') : '';
+        const nextStart = next ? _tvsTime(next, 'start') : 0;
 
         // P3: EPG-Cache für Live-Kacheln befüllen (Timestamps in ms für Progressbar)
         if (typeof window._epgCache !== 'undefined') {
@@ -796,9 +828,36 @@ async function loadEPG(silent = false) {
             `;
         }
     }
-    // P3: Live-Kacheln mit frischen EPG-Daten aktualisieren
+
+    // P3: Live-Kacheln und Senderliste mit frischen EPG-Daten aktualisieren
     if (typeof updateLiveCardsWithEPG === 'function') updateLiveCardsWithEPG();
     if (typeof updateHomeLiveCardsWithEPG === 'function') updateHomeLiveCardsWithEPG();
+    // Senderliste-Zeilen neu rendern, damit EPG-Texte erscheinen
+    if (typeof _renderSenderListe === 'function') _renderSenderListe();
+}
+
+// EPG alle 5 Minuten automatisch aktualisieren (Progressbar + Sendungswechsel)
+if (typeof window !== 'undefined' && !window._epgRefreshInterval) {
+    window._epgRefreshInterval = setInterval(() => {
+        // Nur aktualisieren wenn Live-Seite oder Home aktiv ist
+        if (typeof currentPage !== 'undefined' && (currentPage === 'live' || currentPage === 'home')) {
+            loadEPG(true);
+        }
+    }, 5 * 60 * 1000); // 5 Minuten
+}
+
+// Progressbar jede Minute neu rendern (ohne Netzwerkanfrage)
+if (typeof window !== 'undefined' && !window._epgProgressInterval) {
+    window._epgProgressInterval = setInterval(() => {
+        if (typeof updateLiveCardsWithEPG === 'function') updateLiveCardsWithEPG();
+        if (typeof updateHomeLiveCardsWithEPG === 'function') updateHomeLiveCardsWithEPG();
+        if (typeof updateLiveCardsWithEPG === 'function') {
+            const list = document.getElementById('liveChannelsList');
+            if (list && list.style.display !== 'none' && typeof _renderSenderListe === 'function') {
+                _renderSenderListe();
+            }
+        }
+    }, 60 * 1000); // 1 Minute
 }
 
 console.log('[api.js] loaded');

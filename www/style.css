@@ -4864,42 +4864,71 @@ kbd {
     border-radius: 12px;
     cursor: pointer;
     transition: border-color 0.2s, background 0.2s;
+    -webkit-tap-highlight-color: transparent;
+    min-height: 60px;
 }
-.live-list-row:hover {
+.live-list-row:hover,
+.live-list-row:active {
     border-color: var(--primary-color, #6366f1);
     background: var(--surface-light, #334155);
 }
-.live-list-badge {
-    min-width: 58px;
-    text-align: center;
-    padding: 4px 8px;
-    border-radius: 8px;
-    font-size: 0.75rem;
-    font-weight: 700;
-    color: #fff;
+/* Legacy-Klassen (rückwärtskompatibel) */
+.live-list-badge, .live-list-logo {
+    min-width: 48px;
+    max-width: 48px;
+    height: 48px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     flex-shrink: 0;
+    padding: 4px;
 }
-.live-list-main {
+.live-list-main, .live-list-body {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
 }
-.live-list-channel {
+.live-list-channel, .live-list-name {
     font-weight: 600;
     font-size: 0.92rem;
     color: var(--text-primary, #f1f5f9);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 .live-list-epg {
     font-size: 0.8rem;
     color: var(--text-secondary, #94a3b8);
-    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     margin-top: 2px;
+    line-height: 1.4;
 }
-.live-list-play {
-    color: var(--primary-color, #6366f1);
-    font-size: 1.1rem;
+.live-list-play, .live-list-play-btn {
+    min-width: 36px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 0.85rem;
     flex-shrink: 0;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.15s;
+    -webkit-tap-highlight-color: transparent;
+}
+.live-list-play-btn:active {
+    transform: scale(0.9);
+    opacity: 0.8;
 }
 
 /* ── Tap guard right after opening video modal (prevents accidental clicks) ─ */

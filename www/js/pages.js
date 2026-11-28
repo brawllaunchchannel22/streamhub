@@ -738,16 +738,38 @@ function loadLiveChannels() {
     if (!grid) return;
     grid.innerHTML = '';
 
-    // Senderliste-Container ausblenden — wir nutzen nur noch Kacheln mit EPG
+    // Senderliste befüllen
+    _renderSenderListe();
+
+    // Tabs einblenden und Toggle-Handler binden (einmalig)
+    const viewTabs = document.getElementById('liveViewTabs');
+    if (viewTabs) {
+        viewTabs.style.display = 'flex';
+        if (!viewTabs._tabsBound) {
+            viewTabs._tabsBound = true;
+            viewTabs.querySelectorAll('.home-tab[data-liveview]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    viewTabs.querySelectorAll('.home-tab').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const view = btn.dataset.liveview;
+                    const g = document.getElementById('liveChannelsGrid');
+                    const l = document.getElementById('liveChannelsList');
+                    if (g) g.style.display = view === 'grid' ? 'grid' : 'none';
+                    if (l) l.style.display = view === 'list' ? 'block' : 'none';
+                });
+            });
+        }
+    }
+
+    // Kacheln-Grid sichtbar (Standard), Senderliste versteckt
+    grid.style.display = 'grid';
     const listEl = document.getElementById('liveChannelsList');
     if (listEl) listEl.style.display = 'none';
-
-    // Kacheln/Senderliste-Toggle ausblenden (nicht mehr benötigt)
-    const viewTabs = document.getElementById('liveViewTabs');
-    if (viewTabs) viewTabs.style.display = 'none';
-
-    // Grid immer sichtbar
-    grid.style.display = 'grid';
+    // Kacheln-Tab als aktiv markieren
+    const gridBtn = document.getElementById('liveViewGridBtn');
+    const listBtn = document.getElementById('liveViewListBtn');
+    if (gridBtn) { gridBtn.classList.add('active'); }
+    if (listBtn) { listBtn.classList.remove('active'); }
 
     const isKids = getActiveProfile().isKids;
     const channelsToRender = [...liveChannels].sort((a, b) => {
@@ -791,6 +813,68 @@ function loadLiveChannels() {
 
     // P3: EPG-Daten auf Kacheln anwenden sobald vorhanden
     if (typeof updateLiveCardsWithEPG === 'function') setTimeout(updateLiveCardsWithEPG, 100);
+}
+
+/** Rendert die Senderliste (Listenansicht) mit anklickbaren Zeilen und EPG-Platzhaltern */
+function _renderSenderListe() {
+    const listEl = document.getElementById('liveChannelsList');
+    if (!listEl) return;
+    listEl.innerHTML = '';
+
+    const isKids = getActiveProfile().isKids;
+    const channelsToRender = [...liveChannels].sort((a, b) => {
+        if (isKids) {
+            if (a.channel === 'KiKA') return -1;
+            if (b.channel === 'KiKA') return 1;
+        }
+        return 0;
+    });
+
+    channelsToRender.forEach(channel => {
+        const colors = senderColors[channel.channel] || senderColors.DEFAULT;
+        const row = document.createElement('div');
+        row.className = 'live-list-row';
+        row.dataset.channelName = channel.name;
+        row.style.touchAction = 'manipulation';
+
+        // EPG aus Cache falls schon geladen
+        const epg = window._epgCache && window._epgCache[channel.name];
+        const epgTitle = epg && epg.nowTitle ? epg.nowTitle : '';
+        const epgTime = epg && epg.nowStart
+            ? (typeof _epgFormatTime === 'function' ? _epgFormatTime(epg.nowStart) : '') +
+              (epg.nowEnd ? ' – ' + (typeof _epgFormatTime === 'function' ? _epgFormatTime(epg.nowEnd) : '') : '')
+            : '';
+        const pct = (epg && typeof _epgProgressPct === 'function') ? _epgProgressPct(epg.nowStart, epg.nowEnd) : null;
+        const progressHtml = pct !== null
+            ? `<div class="live-epg-progress"><div class="live-epg-progress-bar" style="width:${pct}%"></div></div>`
+            : '';
+        const epgHtml = epgTitle
+            ? `<strong>${epgTitle}</strong>${epgTime ? ` <span style="opacity:0.75;font-size:0.82rem;">(${epgTime})</span>` : ''}${progressHtml}`
+            : '<span style="opacity:0.55;font-size:0.82rem;">EPG wird geladen…</span>';
+
+        row.innerHTML = `
+            <div class="live-list-logo" style="background:${colors[0]}">
+                <span style="color:#fff;font-weight:700;font-size:0.7rem;text-align:center;line-height:1.2;">${channel.channel}</span>
+            </div>
+            <div class="live-list-body">
+                <div class="live-list-name">${channel.name}</div>
+                <div class="live-list-epg">${epgHtml}</div>
+            </div>
+            <button class="live-list-play-btn" aria-label="${channel.name} abspielen" style="background:${colors[0]}">
+                <i class="fas fa-play"></i>
+            </button>
+        `;
+
+        // Gesamte Zeile anklickbar (inkl. Play-Button)
+        const playFn = () => playLiveChannel(channel);
+        if (typeof bindSafeTap === 'function') {
+            bindSafeTap(row, playFn, { preventDefault: false });
+        } else {
+            row.addEventListener('click', playFn);
+        }
+
+        listEl.appendChild(row);
+    });
 }
 
 // ── P2: Home Live Grid ────────────────────────────────────────────────────────

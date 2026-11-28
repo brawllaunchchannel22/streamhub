@@ -156,10 +156,10 @@ const liveChannels = [
     // ARD-Familie
     { name: 'Das Erste HD',   channel: 'ARD', url: 'https://daserste-live.ard-mcdn.de/daserste/live/hls/de/master.m3u8' },
     { name: 'tagesschau24',   channel: 'ARD', url: 'https://tagesschau.akamaized.net/hls/live/2020115/tagesschau/tagesschau_1/master.m3u8' },
-    { name: 'ONE HD',         channel: 'ARD', url: 'https://one-live.ard-mcdn.de/one/live/hls/de/master.m3u8' },
+    { name: 'ONE HD',         channel: 'ARD', url: 'https://mcdn-one.ard.de/ardone/hls/master.m3u8' },
     { name: 'Phoenix HD',     channel: 'ARD', url: 'https://zdf-hls-19.akamaized.net/hls/live/2016502/de/veryhigh/master.m3u8' },
     { name: 'ARD alpha',      channel: 'ARD', url: 'https://mcdn.br.de/br/fs/ard_alpha/hls/de/master.m3u8' },
-    { name: 'KiKA HD',        channel: 'KiKA', url: 'https://kika-lh.akamaihd.net/i/kika_de@449767/master.m3u8' },
+    { name: 'KiKA HD',        channel: 'KiKA', url: 'https://kika-live.ard-mcdn.de/kika/live/hls/de/master.m3u8' },
     // ZDF-Familie
     { name: 'ZDF HD',         channel: 'ZDF', url: 'https://zdf-hls-15.akamaized.net/hls/live/2016498/de/veryhigh/master.m3u8' },
     { name: 'ZDFneo',         channel: 'ZDF', url: 'https://zdf-hls-16.akamaized.net/hls/live/2016499/de/veryhigh/master.m3u8' },
@@ -167,7 +167,7 @@ const liveChannels = [
     { name: '3sat HD',        channel: '3sat', url: 'https://zdf-hls-18.akamaized.net/hls/live/2016501/dach/veryhigh/master.m3u8' },
     // Internationale & Auslandssender
     { name: 'ARTE Deutsch',   channel: 'ARTE', url: 'https://artesimulcast.akamaized.net/hls/live/2030993/artelive_de/master.m3u8' },
-    { name: 'ARTE Français',  channel: 'ARTE', url: 'https://artesimulcast.akamaized.net/hls/live/2030994/artelive_fr/master.m3u8' },
+    { name: 'ARTE Français',  channel: 'ARTE', url: 'https://artesimulcast.akamaized.net/hls/live/2031003/artelive_fr/index.m3u8' },
     { name: 'DW Deutsch',     channel: 'DW',  url: 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8' },
     { name: 'DW English',     channel: 'DW',  url: 'https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/index.m3u8' },
     // Dritte Programme
@@ -175,7 +175,7 @@ const liveChannels = [
     { name: 'hr-fernsehen',   channel: 'HR',  url: 'https://hrhls.akamaized.net/hls/live/2024525/hrhls/master.m3u8' },
     { name: 'MDR Sachsen',    channel: 'MDR', url: 'https://mdrtvsnhls.akamaized.net/hls/live/2016928/mdrtvsn/master.m3u8' },
     { name: 'NDR Fernsehen',  channel: 'NDR', url: 'https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_nds/master.m3u8' },
-    { name: 'Radio Bremen TV',channel: 'RB',  url: 'https://rbhls.akamaized.net/hls/live/2022791/rbhls/master.m3u8' },
+    { name: 'Radio Bremen TV',channel: 'RB',  url: 'https://rbhlslive.akamaized.net/hls/live/2020435/rbfs/master.m3u8' },
     { name: 'rbb Fernsehen',  channel: 'RBB', url: 'https://rbb-hls-berlin.akamaized.net/hls/live/2017824/rbb_berlin/master.m3u8' },
     { name: 'SR Fernsehen',   channel: 'SR',  url: 'https://srfs.akamaized.net/hls/live/689649/srfsgeo/index.m3u8' },
     { name: 'SWR BW HD',      channel: 'SWR', url: 'https://swrbwd-hls.akamaized.net/hls/live/2018672/swrbwd/master.m3u8' },
