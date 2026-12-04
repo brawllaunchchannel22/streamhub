@@ -1,81 +1,66 @@
-<div align="center">
+# StreamHub 📺
 
-# 📺 StreamHub
+**Dein kostenloser Mediathek- und Live-TV-Player für Linux, Android und den Browser.**
 
-**Moderne Open-Source Mediathek- & Live-TV-Plattform für deutsche & internationale öffentlich-rechtliche Sender**
+Mit StreamHub schaust du Sendungen, Dokus, Filme und Live-TV der öffentlich-rechtlichen Sender an einem Ort — ohne Werbung, ohne Konto und ohne Tracking.
 
-[![Version](https://img.shields.io/badge/Version-3.0.9-6366f1?style=for-the-badge)](https://github.com/brawllaunchchannel22/streamhub/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge)](LICENSE)
-[![Linux](https://img.shields.io/badge/Linux-deb%20%7C%20AppImage-f97316?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/brawllaunchchannel22/streamhub/releases)
-[![Android](https://img.shields.io/badge/Android-APK%20%7C%20F--Droid-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/brawllaunchchannel22/streamhub/releases)
-[![Web](https://img.shields.io/badge/Web%20%2F%20iPadOS-PWA%20Ready-06b6d4?style=for-the-badge&logo=safari&logoColor=white)](#)
-
-</div>
+[![Version](https://img.shields.io/badge/Version-3.0.9-6366f1?style=flat-square)](https://github.com/brawllaunchchannel22/streamhub/releases)
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-10b981?style=flat-square)](LICENSE)
+[![Linux](https://img.shields.io/badge/Linux-.deb%20%7C%20AppImage-f97316?style=flat-square)](#installation)
+[![Android](https://img.shields.io/badge/Android-APK-3ddc84?style=flat-square)](#installation)
 
 ---
 
-## ✨ Highlights & Features
+## Was kann StreamHub?
 
-- 🔴 **Live TV & EPG (Deutschland + International):** Alle wichtigen Sender der **ARD- & ZDF-Familie**, **ARTE**, **3sat**, **KiKA**, **DW** sowie verifizierte internationale Public- & Free-TV-Streams (**WELT**, **n-tv**, **Deluxe Music**, **SRF info**, **RTS 1**, **France 24**, **TV5MONDE**, **BFM TV**, **Rai 1 / Rai News 24**, **ABC News**, **Bloomberg**, **NHK World-Japan**) inklusive Live-EPG & Tagesprogramm.
-- 🎁 **StreamHub Wrapped:** Interaktiver **Spotify-Wrapped-Style Jahresrückblick** mit animierten Story-Folien, **118-BPM Web-Audio-Synth-Soundtrack**, persönlicher Streamer-Persönlichkeit, Sehzeit-Statistiken und **High-Res PNG Poster-Export** (`1080×1350`).
-- 🔍 **Video-Player Zoom & Gesten:** **Pinch-to-Zoom** (1.0× – 3.0×) & Pan per Touch, **Ausfüllen (Crop)**-Modus, Preset-Tasten (`1.25×` / `1.5×` / `2.0×`), Hold-for-2×-Speed sowie optimiertes **iPad/Safari Preload & Buffering**.
-- 🌍 **Mehrsprachig (i18n):** Komplette Oberfläche in **Deutsch, English, Français, Español & Italiano** — direkt umschaltbar im Menü oder in den Einstellungen.
-- 🎬 **Serien-Gruppierung & TMDB:** Automatische Staffel-/Episoden-Erkennung plus optionale TMDB-Poster & Beschreibungen.
-- 👤 **Profile, Kinder-Modus & Backup:** Getrennte Profile (inkl. Kinder-Filter), Merkliste, Verlauf mit Mehrfachauswahl, Playlists, Abos & JSON-Backup.
-- 📁 **Lokale Videos & Downloads:** Verwaltung eigener Video-Ordner (interner HLS/MP4-Player oder extern via VLC) sowie integrierter Download-Manager.
-- 🎨 **9 Farbthemes:** Dark, AMOLED, Cyberpunk, Emerald, Sunset, Ocean, Purple, Light & Android Material You.
-
----
-
-## 📦 Installation
-
-### 🐧 Linux (Debian / Ubuntu / Mint / AppImage)
-- **PPA (Ubuntu / Mint):**
-  ```bash
-  sudo add-apt-repository ppa:brawllaunchchannel/streamhub
-  sudo apt update && sudo apt install streamhub
-  ```
-- **`.deb`-Paket:**
-  ```bash
-  sudo dpkg -i dist/streamhub_3.0.9_amd64.deb
-  sudo apt-get install -f
-  ```
-- **`.AppImage`:** `dist/StreamHub-3.0.9.AppImage` ausführbar machen und direkt starten.
-
-### 📱 Android
-- Signierte Release-APK (`dist/streamhub-3.0.9.apk`) über die [GitHub Releases](https://github.com/brawllaunchchannel22/streamhub/releases) oder per ADB installieren:
-  ```bash
-  adb install -r dist/streamhub-3.0.9.apk
-  ```
-- F-Droid-Metadaten & Changelogs liegen unter [`fastlane/metadata/android/`](fastlane/metadata/android/).
+- **Live TV & Programmguide:** ARD, ZDF, 3sat, ARTE, KiKA, DW, WELT, n-tv und viele internationale Sender direkt live ansehen — inklusive aktuellem TV-Programm.
+- **Mediatheken durchsuchen:** Finde schnell Dokus, Krimis, Serien, Filme oder Nachrichten und schau genau da weiter, wo du aufgehört hast.
+- **StreamHub Wrapped:** Dein persönlicher Jahresrückblick mit deiner Sehzeit, deinen Lieblingssendern, Musik und einem Bild zum Teilen.
+- **Praktischer Video-Player:** Reinzoomen per Finger oder Button, Bild-in-Bild, Wiedergabetempo anpassen, Untertitel und eigene Video-Ordner abspielen.
+- **Für die ganze Familie:** Eigene Profile (auch mit Kinder-Modus), Merkliste, „Später ansehen“, Playlists, Downloads und einfaches Backup als Datei.
+- **In deiner Sprache:** Deutsch, English, Français, Español und Italiano — jederzeit umschaltbar.
+- **Eigene Optik:** Mehrere dunkle und helle Farbthemes zur Auswahl.
 
 ---
 
-## 🛠️ Entwicklung & Builds
+## Installation
 
-Voraussetzungen: **Node.js (v18+)**, **npm**, optional **Python 3** & **Android SDK / Java 21** für Android-Builds.
-
+### Linux (Ubuntu, Linux Mint, Debian & Co.)
+Am einfachsten über das PPA:
 ```bash
-# Repository klonen
-git clone git@github.com:brawllaunchchannel22/streamhub.git
-cd streamhub
-
-# Abhängigkeiten installieren & App starten
-npm install
-npm start
-
-# Unit-Tests & Syntaxchecks ausführen
-npm test
-
-# Linux .deb & .AppImage bauen
-npm run build
-
-# Web-Assets nach www/ & Android Capacitor synchronisieren
-python3 sync.py
+sudo add-apt-repository ppa:brawllaunchchannel/streamhub
+sudo apt update
+sudo apt install streamhub
 ```
 
+Alternativ kannst du bei den [Releases](https://github.com/brawllaunchchannel22/streamhub/releases) direkt die **`.deb`**-Datei oder das **`.AppImage`** herunterladen:
+```bash
+sudo dpkg -i streamhub_3.0.9_amd64.deb
+sudo apt-get install -f
+```
+
+### Android
+Lade die aktuelle **`.apk`** aus den [Releases](https://github.com/brawllaunchchannel22/streamhub/releases) herunter und installiere sie direkt auf deinem Handy oder Tablet.
+
 ---
 
-## ⚖️ Rechtlicher Hinweis
+## Für Entwickler
 
-StreamHub greift ausschließlich auf öffentlich zugängliche Streams und die öffentliche API von **MediathekViewWeb** zurück. Diese App ist ein inoffizieller Open-Source-Client (MIT-Lizenz) und steht in keiner Verbindung zu den öffentlich-rechtlichen Rundfunkanstalten. Alle Rechte an den Inhalten und Streams verbleiben bei den jeweiligen Sendern.
+Falls du StreamHub selbst aus dem Quellcode starten oder bauen möchtest (benötigt Node.js 18+):
+
+```bash
+git clone git@github.com:brawllaunchchannel22/streamhub.git
+cd streamhub
+npm install
+npm start
+```
+
+- Tests ausführen: `npm test`
+- Linux-Pakete bauen: `npm run build`
+- Android-Dateien synchronisieren: `python3 sync.py`
+
+---
+
+## Hinweis
+
+StreamHub nutzt öffentlich zugängliche Streams und die öffentliche API von MediathekViewWeb. Das Projekt ist inoffiziell und steht in keiner Verbindung zu den Sendern. Alle Inhalte und Marken gehören den jeweiligen Rundfunkanstalten.
