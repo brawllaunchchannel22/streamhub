@@ -237,6 +237,11 @@
                 <i class="fas fa-chart-bar"></i>
                 <span>Statistiken</span>
             </a>
+            <a href="#" class="hamburger-item wrapped-nav-item" id="hamburgerWrappedBtn">
+                <i class="fas fa-sparkles fa-star"></i>
+                <span>StreamHub Wrapped</span>
+                <span class="wrapped-nav-badge">2026</span>
+            </a>
             <a href="#" class="hamburger-item" data-page="downloads">
                 <i class="fas fa-download"></i>
                 <span>Downloads</span>
@@ -244,6 +249,11 @@
             <a href="#" class="hamburger-item" data-page="settings">
                 <i class="fas fa-cog"></i>
                 <span>Einstellungen</span>
+            </a>
+            <a href="#" class="hamburger-item" id="sidebarLangBtn" title="Sprache wechseln">
+                <i class="fas fa-globe"></i>
+                <span>Sprache: Deutsch</span>
+                <span class="wrapped-nav-badge" id="sidebarLangCode" style="background:rgba(99,102,241,0.35);">DE</span>
             </a>
         </div>
     </div>
@@ -338,6 +348,14 @@
                 <h2><i class="fas fa-chart-bar"></i> Statistiken</h2>
             </div>
             <div class="stats-container">
+                <div class="wrapped-banner" id="openWrappedBtn" role="button" tabindex="0">
+                    <div class="wrapped-banner-content">
+                        <span class="wrapped-banner-tag"><i class="fas fa-star"></i> NEU · 2026</span>
+                        <h3>Dein StreamHub Wrapped</h3>
+                        <p>Entdecke deine Top-Sender, Themen, Sehzeit &amp; Streamer-Persönlichkeit als Story!</p>
+                    </div>
+                    <span class="wrapped-banner-cta">Jetzt ansehen <i class="fas fa-arrow-right"></i></span>
+                </div>
                 <div class="stats-grid">
                     <div class="stat-card">
                         <div class="stat-icon"><i class="fas fa-clock"></i></div>
@@ -588,6 +606,26 @@
                             </div>
                         </div>
                     </div>
+                    <div class="setting-item">
+                        <label>Sprache / Language</label>
+                        <select id="settingLanguage" style="display:none">
+                            <option value="de">Deutsch</option>
+                            <option value="en">English</option>
+                            <option value="fr">Français</option>
+                            <option value="es">Español</option>
+                            <option value="it">Italiano</option>
+                        </select>
+                        <div class="cust-select" data-target="settingLanguage">
+                            <div class="cust-select-trigger"><span>Deutsch</span><i class="fas fa-chevron-down"></i></div>
+                            <div class="cust-select-options">
+                                <div class="cust-opt" data-value="de">Deutsch</div>
+                                <div class="cust-opt" data-value="en">English</div>
+                                <div class="cust-opt" data-value="fr">Français</div>
+                                <div class="cust-opt" data-value="es">Español</div>
+                                <div class="cust-opt" data-value="it">Italiano</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 <div class="settings-section">
                     <h3><i class="fas fa-folder-open" style="color:var(--primary-color,#6366f1);margin-right:.5rem;"></i>Lokale Videos</h3>
@@ -657,7 +695,7 @@
                 <div class="settings-section" id="updateSection">
                     <h3><i class="fas fa-sync-alt" style="color:var(--primary-color,#6366f1);margin-right:.5rem;"></i>Updates</h3>
                     <div class="setting-item">
-                        <p class="setting-description" id="updateStatusText">Version <strong id="updateCurrentVersion">3.0.8</strong> ist installiert.</p>
+                        <p class="setting-description" id="updateStatusText">Version <strong id="updateCurrentVersion">3.0.9</strong> ist installiert.</p>
                         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;">
                             <button id="checkUpdateBtn" class="btn-secondary"><i class="fas fa-sync-alt"></i> Nach Updates suchen</button>
                             <span id="updateSpinner" style="display:none"><i class="fas fa-spinner fa-spin"></i></span>
@@ -674,7 +712,7 @@
                     <div class="about-app-header">
                         <div class="about-app-title">
                             <strong>StreamHub</strong>
-                            <span class="version-badge" data-app-version>v3.0.8</span>
+                            <span class="version-badge" data-app-version>v3.0.9</span>
                             <span id="settingsPlatformBadge" class="platform-badge">Desktop / Android</span>
                         </div>
                         <p class="setting-description">Freie Open-Source-Mediathek-App (MIT-Lizenz) &mdash; ohne Werbung, Tracker oder externe CDNs.</p>
@@ -743,7 +781,7 @@
     <footer class="footer">
         <div class="footer-content">
             <div class="footer-section">
-                <h4>StreamHub <span class="version-badge" data-app-version>v3.0.8</span></h4>
+                <h4>StreamHub <span class="version-badge" data-app-version>v3.0.9</span></h4>
                 <p>Deine zentrale Plattform für deutsche öffentlich-rechtliche Inhalte.</p>
             </div>
             <div class="footer-section">
@@ -872,9 +910,12 @@
             </button>
             
             <div class="video-player-container">
-                <video id="videoPlayer" controls>
+                <video id="videoPlayer" controls preload="auto" playsinline webkit-playsinline>
                     <track id="subtitleTrack" kind="subtitles" srclang="de" label="Deutsch">
                 </video>
+                <div id="videoBufferSpinner" class="video-buffer-spinner" aria-hidden="true" style="display:none;">
+                    <div class="spinner"></div>
+                </div>
                 <div id="trailerPlayerContainer" style="display: none; position: absolute; top:0; left:0; width:100%; height:100%; z-index:10; background:#000;">
                     <iframe id="trailerPlayer" src="" style="width:100%; height:100%; border:none;" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media" allowfullscreen></iframe>
                     <button id="closeTrailerBtn" class="action-btn" style="position:absolute; top:10px; right:10px; z-index:11; background:rgba(0,0,0,0.8); border: 1px solid rgba(255,255,255,0.2);"><i class="fas fa-times"></i> Trailer schließen</button>
@@ -882,6 +923,10 @@
                 <!-- Seek/volume overlays — popover="manual" allows rendering in the browser Top Layer over fullscreen video -->
                 <div id="_seekOverlay" popover="manual" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,0.85);color:#fff;font-size:1.6rem;font-weight:800;padding:14px 32px;border:none;border-radius:18px;pointer-events:none;z-index:99999;white-space:nowrap;letter-spacing:0.02em;box-shadow:0 4px 24px rgba(0,0,0,0.6);backdrop-filter:blur(8px);transition:opacity 0.25s ease;align-items:center;gap:10px;"></div>
                 <div id="_volumeOverlay" popover="manual" style="display:none;position:fixed;top:20px;right:20px;background:rgba(0,0,0,0.85);color:#fff;font-size:1.1rem;font-weight:700;padding:10px 20px;border:none;border-radius:14px;pointer-events:none;z-index:99999;white-space:nowrap;box-shadow:0 2px 16px rgba(0,0,0,0.5);backdrop-filter:blur(6px);transition:opacity 0.25s ease;align-items:center;gap:8px;"></div>
+                <div id="_zoomOverlay" popover="manual" style="display:none;position:fixed;top:20px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.85);color:#fff;font-size:1.05rem;font-weight:700;padding:9px 20px;border:none;border-radius:14px;pointer-events:none;z-index:99999;white-space:nowrap;box-shadow:0 2px 16px rgba(0,0,0,0.5);backdrop-filter:blur(6px);transition:opacity 0.25s ease;align-items:center;gap:8px;"></div>
+                <button id="zoomResetPill" class="zoom-reset-pill" type="button" style="display:none;" title="Zoom zurücksetzen" aria-label="Zoom zurücksetzen">
+                    <i class="fas fa-search-minus"></i> <span id="zoomResetLabel">1.0×</span>
+                </button>
                 <!-- Miniplayer restore button (only visible when minimized) -->
                 <button id="miniRestoreBtn" title="Erweitern" aria-label="Miniplayer erweitern">
                     <i class="fas fa-expand-alt"></i>
@@ -958,6 +1003,11 @@
                         <i class="fas fa-film"></i> Trailer
                     </button>
                     <button id="pipBtn" class="action-btn" title="Bild-in-Bild" tabindex="-1">
+                        <i class="fas fa-external-link-alt"></i> PiP
+                    </button>
+                    <button id="zoomBtn" class="action-btn" title="Video-Zoom (1.0× / Ausfüllen / 1.25× / 1.5× / 2.0×)" tabindex="-1">
+                        <i class="fas fa-search-plus"></i> <span id="zoomBtnLabel">Zoom</span>
+                    </button>
                         <i class="fas fa-window-restore"></i> PiP
                     </button>
                     <button id="fullscreenBtn" class="action-btn" tabindex="-1">
@@ -1013,8 +1063,41 @@
         </div>
     </div>
 
+    <!-- StreamHub Wrapped Story Modal -->
+    <div id="wrappedModal" class="wrapped-modal" style="display: none;" role="dialog" aria-modal="true" aria-label="StreamHub Wrapped">
+        <div class="wrapped-aurora wrapped-aurora-1" aria-hidden="true"></div>
+        <div class="wrapped-aurora wrapped-aurora-2" aria-hidden="true"></div>
+        <div class="wrapped-aurora wrapped-aurora-3" aria-hidden="true"></div>
+        <div id="wrappedParticles" class="wrapped-particles" aria-hidden="true"></div>
+        <div class="wrapped-top-ui">
+            <div id="wrappedProgressBars" class="wrapped-progress-bars"></div>
+            <div class="wrapped-header-row">
+                <span id="wrappedKicker" class="wrapped-kicker">STREAMHUB WRAPPED</span>
+                <div class="wrapped-header-actions">
+                    <button type="button" id="wrappedSoundBtn" class="wrapped-icon-btn" title="Musik An/Aus" aria-label="Musik An oder Aus">
+                        <i class="fas fa-volume-up"></i>
+                    </button>
+                    <button type="button" id="wrappedPauseBtn" class="wrapped-icon-btn" title="Pause / Weiter" aria-label="Pause oder Weiter">
+                        <i class="fas fa-pause"></i>
+                    </button>
+                    <button type="button" id="wrappedCloseBtn" class="wrapped-icon-btn" title="Schließen" aria-label="Wrapped schließen">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <button type="button" id="wrappedPrevBtn" class="wrapped-nav-arrow wrapped-nav-prev" aria-label="Vorherige Folie">
+            <i class="fas fa-chevron-left"></i>
+        </button>
+        <div id="wrappedStage" class="wrapped-stage"></div>
+        <button type="button" id="wrappedNextBtn" class="wrapped-nav-arrow wrapped-nav-next" aria-label="Nächste Folie">
+            <i class="fas fa-chevron-right"></i>
+        </button>
+    </div>
+
     <!-- Modularisierte App-Skripte (thematisch gegliedert) -->
     <script src="js/config.js"></script>
+    <script src="js/i18n.js"></script>
     <script src="js/state.js"></script>
     <script src="js/utils.js"></script>
     <script src="js/storage.js"></script>
@@ -1024,6 +1107,7 @@
     <script src="js/api.js"></script>
     <script src="js/player.js"></script>
     <script src="js/pages.js"></script>
+    <script src="js/wrapped.js"></script>
     <script src="js/ui-controls.js"></script>
     <script src="js/main.js"></script>
 </body>

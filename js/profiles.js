@@ -222,13 +222,13 @@ function _createProfileCardElement(p, { activeId, profilesCount, inactiveLabel, 
             <div class="profile-card-name-row">
                 <span class="profile-card-title">${p.name}</span>
                 <div class="profile-badges-wrap">
-                    ${isActive ? '<span class="profile-badge-active">Aktiv</span>' : ''}
-                    ${p.isKids ? '<span class="profile-badge-kids"><i class="fas fa-child"></i> Kinder</span>' : ''}
+                    ${isActive ? `<span class="profile-badge-active">${typeof t === 'function' ? t('prof_active') : 'Aktiv'}</span>` : ''}
+                    ${p.isKids ? `<span class="profile-badge-kids"><i class="fas fa-child"></i> ${typeof t === 'function' ? t('prof_kids') : 'Kinder'}</span>` : ''}
                 </div>
             </div>
             <div class="profile-card-meta">
                 ${isActive
-                    ? '<span class="profile-active-dot"></span>Aktives Profil'
+                    ? `<span class="profile-active-dot"></span>${typeof t === 'function' ? t('prof_active_long') : 'Aktives Profil'}`
                     : inactiveLabel}
             </div>
         </div>
@@ -281,7 +281,7 @@ function renderModalProfilesGrid() {
         grid.appendChild(_createProfileCardElement(p, {
             activeId,
             profilesCount: profiles.length,
-            inactiveLabel: 'Tippen zum Wechseln',
+            inactiveLabel: typeof t === 'function' ? t('prof_tap_switch') : 'Tippen zum Wechseln',
             onEdit: () => showProfileEditView(p.id)
         }));
     });

@@ -1,0 +1,6 @@
+- StreamHub Wrapped (Spotify-Wrapped-Style Jahresrückblick mit Musik & PNG-Export)
+- Video-Player Zoom (Pinch-to-Zoom, Ausfüllen, 1.25x-2.0x)
+- iPad/Safari Preload- & Buffering-Optimierung
+- Internationale Public-TV-Sender (WELT, n-tv, SRF, RTS, France 24, Rai, NHK, ABC, Bloomberg) inkl. EPG
+- Mehrsprachigkeit (DE, EN, FR, ES, IT)
+- Fix: Lade-Spinner auf Live-Tab behoben

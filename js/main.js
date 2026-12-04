@@ -755,6 +755,9 @@ function init() {
         initOrientationAndFullscreen();
         initMiniplayer();
         setupHoldFor2x();
+        if (typeof initVideoZoom === 'function') initVideoZoom();
+        if (typeof initStreamHubWrapped === 'function') initStreamHubWrapped();
+        if (typeof initI18n === 'function') initI18n();
         initGridZoom();
         initPullToRefresh();
         initPredictiveBackSwipe();
@@ -832,6 +835,8 @@ function init() {
         const savedHomeTab = localStorage.getItem('streamhub_home_tab') || 'recommendations';
         if (savedHomeTab !== 'live') {
             loadDefaultContent();
+        } else if (typeof showLoading === 'function') {
+            showLoading(false);
         }
 
         setTimeout(() => syncAllSelects(), 350);
@@ -869,6 +874,7 @@ function setHomeTab(tab, opts = {}) {
     const loadMoreContainer = document.querySelector('.load-more-container');
     const sentinel = document.getElementById('loadMoreSentinel');
     if (tab === 'live') {
+        if (typeof showLoading === 'function') showLoading(false);
         if (videoGrid) videoGrid.style.display = 'none';
         if (loadMoreContainer) loadMoreContainer.style.display = 'none';
         if (sentinel) sentinel.style.display = 'none';

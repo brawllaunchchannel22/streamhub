@@ -132,6 +132,7 @@ function playVideo(item) {
         window.currentPlayingVideo = item;
         window._currentPlayingItem = item;
         _manualExitLandscapeFs = false;
+        if (typeof window.resetVideoZoom === 'function') window.resetVideoZoom();
         document.title = '[PLAYING] ' + (item.title || 'StreamHub');
 
         if (videoPlayer) {
@@ -498,11 +499,48 @@ function playVideo(item) {
     }
 }
 
+/** Prüft ob iOS / iPadOS (inkl. iPadOS 13+ Desktop-UA mit Touch) */
+function _isAppleMobile() {
+    if (typeof navigator === 'undefined') return false;
+    return /iPad|iPhone|iPod/.test(navigator.userAgent || '') ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+/** Setzt Preload & Inline-Attribute für flüssiges Buffering (v.a. iPadOS/Safari) */
+function _prepareVideoPreload(vp) {
+    if (!vp) return;
+    vp.preload = 'auto';
+    vp.playsInline = true;
+    vp.setAttribute('preload', 'auto');
+    vp.setAttribute('playsinline', '');
+    vp.setAttribute('webkit-playsinline', '');
+}
+if (typeof window !== 'undefined') window._prepareVideoPreload = _prepareVideoPreload;
+if (typeof window !== 'undefined') window._isAppleMobile = _isAppleMobile;
+
+/** Initialisiert den Buffering-Indikator am <video>-Element (einmalig) */
+function _initBufferSpinner(vp) {
+    if (!vp || vp._bufferSpinnerBound) return;
+    vp._bufferSpinnerBound = true;
+    const setSpin = (show) => {
+        const el = document.getElementById('videoBufferSpinner');
+        if (el) el.style.display = show ? 'flex' : 'none';
+    };
+    vp.addEventListener('waiting', () => { if (!vp.paused) setSpin(true); });
+    vp.addEventListener('stalled', () => { if (!vp.paused && vp.readyState < 3) setSpin(true); });
+    vp.addEventListener('playing', () => setSpin(false));
+    vp.addEventListener('canplay', () => setSpin(false));
+    vp.addEventListener('pause', () => setSpin(false));
+    vp.addEventListener('ended', () => setSpin(false));
+    vp.addEventListener('emptied', () => setSpin(false));
+}
+
 /** Lädt einen Stream oder eine MP4-Datei in das <video>-Element (inkl. Resume-Seek) */
 function loadVideoSource(videoUrl, resumeTime = 0) {
     try {
         if (!videoPlayer || !videoUrl) return;
-        videoPlayer.playsInline = true;
+        _prepareVideoPreload(videoPlayer);
+        _initBufferSpinner(videoPlayer);
 
         if (resumeTime > 0) {
             let seeked = false;
@@ -535,12 +573,17 @@ function loadVideoSource(videoUrl, resumeTime = 0) {
             hlsInstance = null;
         }
 
-        if (videoUrl.includes('.m3u8') && typeof Hls !== 'undefined') {
+        const preferNativeHls = _isAppleMobile() && videoPlayer.canPlayType('application/vnd.apple.mpegurl');
+        if (videoUrl.includes('.m3u8') && typeof Hls !== 'undefined' && !preferNativeHls) {
             if (Hls.isSupported()) {
                 hlsInstance = new Hls({
                     enableWorker: true,
                     lowLatencyMode: false,
-                    backBufferLength: 60
+                    startFragPrefetch: true,
+                    maxBufferLength: 30,
+                    maxMaxBufferLength: 60,
+                    maxBufferSize: 60 * 1000 * 1000,
+                    backBufferLength: 30
                 });
                 hlsInstance.loadSource(videoUrl);
                 hlsInstance.attachMedia(videoPlayer);
@@ -555,9 +598,10 @@ function loadVideoSource(videoUrl, resumeTime = 0) {
                         } else if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
                             hlsInstance.recoverMediaError();
                         } else {
-                            // Fallback to native HTML5 video playback (Android WebView native HLS)
+                            // Fallback to native HTML5 video playback (Android WebView / Safari native HLS)
                             try { hlsInstance.destroy(); } catch (_) {}
                             hlsInstance = null;
+                            _prepareVideoPreload(videoPlayer);
                             videoPlayer.src = videoUrl;
                             videoPlayer.load();
                             videoPlayer.play().catch(err => console.warn('Native fallback play failed:', err));
@@ -595,14 +639,17 @@ function closeVideoModal() {
             if (window.AndroidNativeTheme?.updatePipAutoEnter) window.AndroidNativeTheme.updatePipAutoEnter(false);
         } catch (e) {}
 
+        if (typeof window.resetVideoZoom === 'function') window.resetVideoZoom();
         if (videoPlayer) {
             videoPlayer.pause();
-            videoPlayer.src = '';
+            videoPlayer.removeAttribute('src');
+            videoPlayer.load();
         }
         if (hlsInstance) {
             hlsInstance.destroy();
             hlsInstance = null;
         }
+        if (typeof drainThumbQueue === 'function') setTimeout(drainThumbQueue, 150);
 
         const trailerPlayerContainer = document.getElementById('trailerPlayerContainer');
         const trailerPlayer = document.getElementById('trailerPlayer');
@@ -1194,6 +1241,188 @@ function setupHoldFor2x() {
     document.addEventListener('mouseup', () => { if (holdTimer || wasHolding) endHold(); });
 
     if (typeof window !== 'undefined') window._reinitHoldZone2x = () => {};
+}
+
+// ── Video-Player Zoom (Pinch-to-Zoom, Preset-Button, Pan & Mausrad) ───────────
+
+function initVideoZoom() {
+    const container = document.querySelector('.video-player-container');
+    const vp        = document.getElementById('videoPlayer');
+    const zoomBtn   = document.getElementById('zoomBtn');
+    const zoomLabel = document.getElementById('zoomBtnLabel');
+    const resetPill = document.getElementById('zoomResetPill');
+    const resetLbl  = document.getElementById('zoomResetLabel');
+    const overlay   = document.getElementById('_zoomOverlay');
+    if (!container || !vp) return;
+
+    const state = {
+        scale: 1,
+        panX: 0,
+        panY: 0,
+        fillMode: false,
+        presetIdx: 0
+    };
+    const PRESETS = [
+        { scale: 1.0,  fill: false, label: 'Zoom',       toast: '1.0× (Original)' },
+        { scale: 1.0,  fill: true,  label: 'Ausfüllen',  toast: 'Ausfüllen (Crop)' },
+        { scale: 1.25, fill: false, label: '1.25×',      toast: '1.25× Zoom' },
+        { scale: 1.5,  fill: false, label: '1.5×',       toast: '1.5× Zoom' },
+        { scale: 2.0,  fill: false, label: '2.0×',       toast: '2.0× Zoom' }
+    ];
+
+    let overlayTimer = null;
+    const showZoomToast = (text) => {
+        if (!overlay) return;
+        overlay.innerHTML = `<i class="fas fa-search-plus"></i> ${text}`;
+        overlay.style.display = 'flex';
+        overlay.style.opacity = '1';
+        try { if (overlay.popover && !overlay.matches(':popover-open')) overlay.showPopover(); } catch (_) {}
+        clearTimeout(overlayTimer);
+        overlayTimer = setTimeout(() => {
+            overlay.style.opacity = '0';
+            setTimeout(() => {
+                overlay.style.display = 'none';
+                try { if (overlay.matches(':popover-open')) overlay.hidePopover(); } catch (_) {}
+            }, 250);
+        }, 1100);
+    };
+
+    const clampPan = () => {
+        if (state.scale <= 1.01) {
+            state.panX = 0;
+            state.panY = 0;
+            return;
+        }
+        const rect = container.getBoundingClientRect();
+        const maxX = Math.max(0, (rect.width  * (state.scale - 1)) / 2);
+        const maxY = Math.max(0, (rect.height * (state.scale - 1)) / 2);
+        state.panX = Math.max(-maxX, Math.min(maxX, state.panX));
+        state.panY = Math.max(-maxY, Math.min(maxY, state.panY));
+    };
+
+    const applyZoom = (smooth = true) => {
+        clampPan();
+        vp.style.transition = smooth ? 'transform 0.14s ease-out' : 'none';
+        vp.style.objectFit  = state.fillMode ? 'cover' : '';
+        if (state.scale <= 1.01 && !state.fillMode) {
+            vp.style.transform = '';
+        } else {
+            vp.style.transform = `translate3d(${state.panX.toFixed(1)}px, ${state.panY.toFixed(1)}px, 0) scale(${state.scale.toFixed(3)})`;
+        }
+
+        const isActive = state.scale > 1.01 || state.fillMode;
+        const badgeText = state.fillMode && state.scale <= 1.01 ? 'Ausfüllen' : `${state.scale.toFixed(2).replace(/\.00$/, '.0').replace(/(\.\d)0$/, '$1')}×`;
+        if (zoomBtn)   zoomBtn.classList.toggle('zoom-active', isActive);
+        if (zoomLabel) zoomLabel.textContent = isActive ? badgeText : 'Zoom';
+        if (resetPill) resetPill.style.display = isActive ? 'inline-flex' : 'none';
+        if (resetLbl)  resetLbl.textContent = `${badgeText} ✕`;
+    };
+
+    const resetVideoZoom = () => {
+        state.scale = 1;
+        state.panX = 0;
+        state.panY = 0;
+        state.fillMode = false;
+        state.presetIdx = 0;
+        applyZoom(true);
+    };
+    if (typeof window !== 'undefined') window.resetVideoZoom = resetVideoZoom;
+
+    if (zoomBtn) {
+        zoomBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            state.presetIdx = (state.presetIdx + 1) % PRESETS.length;
+            const p = PRESETS[state.presetIdx];
+            state.scale = p.scale;
+            state.fillMode = p.fill;
+            state.panX = 0;
+            state.panY = 0;
+            applyZoom(true);
+            showZoomToast(p.toast);
+            if (window._haptic) window._haptic.tick();
+        });
+    }
+
+    if (resetPill) {
+        resetPill.addEventListener('click', (e) => {
+            e.stopPropagation();
+            resetVideoZoom();
+            showZoomToast('1.0× (Original)');
+            if (window._haptic) window._haptic.tick();
+        });
+    }
+
+    // Pinch-to-Zoom (2 Finger) & Pan (1 Finger wenn gezoomt)
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    let isPinching = false;
+    let isPanning = false;
+    let panStartX = 0, panStartY = 0, panBaseX = 0, panBaseY = 0;
+
+    const getTouchDist = (t1, t2) => Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+
+    container.addEventListener('touchstart', (e) => {
+        if (e.target.closest('button, #trailerPlayerContainer')) return;
+        if (e.touches.length === 2) {
+            isPinching = true;
+            isPanning = false;
+            pinchStartDist = getTouchDist(e.touches[0], e.touches[1]);
+            pinchStartScale = state.scale;
+        } else if (e.touches.length === 1 && state.scale > 1.05) {
+            isPanning = true;
+            panStartX = e.touches[0].clientX;
+            panStartY = e.touches[0].clientY;
+            panBaseX = state.panX;
+            panBaseY = state.panY;
+        }
+    }, { passive: true });
+
+    container.addEventListener('touchmove', (e) => {
+        if (isPinching && e.touches.length === 2 && pinchStartDist > 10) {
+            e.preventDefault();
+            const dist = getTouchDist(e.touches[0], e.touches[1]);
+            const nextScale = Math.max(1.0, Math.min(3.0, pinchStartScale * (dist / pinchStartDist)));
+            state.scale = nextScale;
+            if (nextScale <= 1.02) {
+                state.scale = 1.0;
+                state.panX = 0;
+                state.panY = 0;
+            }
+            applyZoom(false);
+            showZoomToast(`${state.scale.toFixed(2).replace(/\.00$/, '.0').replace(/(\.\d)0$/, '$1')}×`);
+        } else if (isPanning && e.touches.length === 1 && state.scale > 1.05) {
+            const dx = e.touches[0].clientX - panStartX;
+            const dy = e.touches[0].clientY - panStartY;
+            if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+                e.preventDefault();
+                state.panX = panBaseX + dx;
+                state.panY = panBaseY + dy;
+                applyZoom(false);
+            }
+        }
+    }, { passive: false });
+
+    const endTouch = (e) => {
+        if (e.touches.length < 2) isPinching = false;
+        if (e.touches.length === 0) isPanning = false;
+    };
+    container.addEventListener('touchend', endTouch, { passive: true });
+    container.addEventListener('touchcancel', endTouch, { passive: true });
+
+    // Desktop: Ctrl/Alt + Mausrad zum Zoomen
+    container.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey && !e.altKey) return;
+        e.preventDefault();
+        const delta = e.deltaY < 0 ? 0.15 : -0.15;
+        state.scale = Math.max(1.0, Math.min(3.0, state.scale + delta));
+        if (state.scale <= 1.02) {
+            state.scale = 1.0;
+            state.panX = 0;
+            state.panY = 0;
+        }
+        applyZoom(true);
+        showZoomToast(`${state.scale.toFixed(2).replace(/\.00$/, '.0').replace(/(\.\d)0$/, '$1')}×`);
+    }, { passive: false });
 }
 
 console.log('[player.js] loaded');

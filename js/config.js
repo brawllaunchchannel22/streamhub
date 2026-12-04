@@ -6,7 +6,7 @@
  * Filter-Blacklists sowie die App-Versionsnummer.
  */
 
-const APP_VERSION = '3.0.8';
+const APP_VERSION = '3.0.9';
 
 /** Endpunkt der öffentlichen MediathekViewWeb-Such-API */
 const API_URL = 'https://mediathekviewweb.de/api/query';
@@ -64,6 +64,20 @@ const senderColors = {
     'SWR': ['#c4122f', '#e63946'],
     'WDR': ['#1f3d7a', '#2d5ba8'],
     'KiKA': ['#059669', '#10b981'],
+    'DW': ['#002d59', '#0055a4'],
+    'SRF': ['#c60c30', '#e63946'],
+    'RTS': ['#0055a4', '#2563eb'],
+    'France 24': ['#0055a4', '#0088ce'],
+    'TV5MONDE': ['#0284c7', '#38bdf8'],
+    'BFM': ['#1d4ed8', '#3b82f6'],
+    'Euronews': ['#003399', '#0066cc'],
+    'RAI': ['#00469b', '#0072ce'],
+    'NHK': ['#1e293b', '#475569'],
+    'WELT': ['#0f172a', '#1e40af'],
+    'n-tv': ['#b91c1c', '#ef4444'],
+    'ABC': ['#111827', '#374151'],
+    'Bloomberg': ['#18181b', '#3f3f46'],
+    'Deluxe': ['#7c3aed', '#ec4899'],
     'DEFAULT': ['#374151', '#4b5563']
 };
 
@@ -165,11 +179,30 @@ const liveChannels = [
     { name: 'ZDFneo',         channel: 'ZDF', url: 'https://zdf-hls-16.akamaized.net/hls/live/2016499/de/veryhigh/master.m3u8' },
     { name: 'ZDFinfo',        channel: 'ZDF', url: 'https://zdf-hls-17.akamaized.net/hls/live/2016500/de/veryhigh/master.m3u8' },
     { name: '3sat HD',        channel: '3sat', url: 'https://zdf-hls-18.akamaized.net/hls/live/2016501/dach/veryhigh/master.m3u8' },
-    // Internationale & Auslandssender
-    { name: 'ARTE Deutsch',   channel: 'ARTE', url: 'https://artesimulcast.akamaized.net/hls/live/2030993/artelive_de/master.m3u8' },
-    { name: 'ARTE Français',  channel: 'ARTE', url: 'https://artesimulcast.akamaized.net/hls/live/2031003/artelive_fr/index.m3u8' },
-    { name: 'DW Deutsch',     channel: 'DW',  url: 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8' },
-    { name: 'DW English',     channel: 'DW',  url: 'https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/index.m3u8' },
+    // Internationale & Hypnotix Public/Free-TV Sender (alle HTTP 200 & ohne Geo-Block verifiziert)
+    { name: 'ARTE Deutsch',       channel: 'ARTE',      country: 'DE/FR', url: 'https://artesimulcast.akamaized.net/hls/live/2030993/artelive_de/master.m3u8' },
+    { name: 'ARTE Français',      channel: 'ARTE',      country: 'FR',    url: 'https://artesimulcast.akamaized.net/hls/live/2031003/artelive_fr/index.m3u8' },
+    { name: 'DW Deutsch',         channel: 'DW',        country: 'DE',    url: 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8' },
+    { name: 'DW English',         channel: 'DW',        country: 'INT',   url: 'https://dwamdstream104.akamaized.net/hls/live/2015530/dwstream104/index.m3u8' },
+    { name: 'DW Español',         channel: 'DW',        country: 'ES',    url: 'https://dwamdstream103.akamaized.net/hls/live/2015526/dwstream103/index.m3u8' },
+    { name: 'WELT',               channel: 'WELT',      country: 'DE',    url: 'https://dash4.antik.sk/live/test_welt_tizen/playlist.m3u8' },
+    { name: 'n-tv',               channel: 'n-tv',      country: 'DE',    url: 'https://dash4.antik.sk/live/test_ntv_tizen/playlist.m3u8' },
+    { name: 'Deluxe Music',       channel: 'Deluxe',    country: 'DE',    url: 'https://sdn-global-live-streaming-packager-cache.3qsdn.com/13456/13456_264_live.m3u8' },
+    { name: 'Welt der Wunder TV', channel: 'WELT',      country: 'DE',    url: 'https://wdw.iptv-playoutcenter.de/wdw/wdw1/playlist.m3u8' },
+    { name: 'Bibel TV',           channel: 'DEFAULT',   country: 'DE',    url: 'https://bibint01.iptv-playoutcenter.de/bibint01/bibint01.stream_all/playlist.m3u8' },
+    { name: 'SRF info',           channel: 'SRF',       country: 'CH',    url: 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/srf_info/live.livx/playlist.m3u8' },
+    { name: 'RTS 1',              channel: 'RTS',       country: 'CH',    url: 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rts_un/live.livx/playlist.m3u8' },
+    { name: 'France 24 Français', channel: 'France 24', country: 'FR',    url: 'https://live.france24.com/hls/live/2037179/F24_FR_HI_HLS/master_5000.m3u8' },
+    { name: 'France 24 English',  channel: 'France 24', country: 'INT',   url: 'https://live.france24.com/hls/live/2037218/F24_EN_HI_HLS/master_5000.m3u8' },
+    { name: 'France 24 Español',  channel: 'France 24', country: 'ES',    url: 'https://live.france24.com/hls/live/2037220/F24_ES_HI_HLS/master_5000.m3u8' },
+    { name: 'TV5MONDE Europe',    channel: 'TV5MONDE',  country: 'FR',    url: 'https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/tv5_monde_fbs/live.livx/playlist.m3u8' },
+    { name: 'BFM TV',             channel: 'BFM',       country: 'FR',    url: 'https://n-5-2.eu.cdn-redge.media/livehls/oeu/mt/live/bfm_tv/live.livx/playlist.m3u8' },
+    { name: 'Euronews Français',  channel: 'Euronews',  country: 'EU',    url: 'https://2f6c5bf4.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmxheHhUVi1ldV9FdXJvbmV3c0ZyYW5jYWlzX0hMUw/playlist.m3u8' },
+    { name: 'Rai 1 HD',           channel: 'RAI',       country: 'IT',    url: 'https://r.eu.cdn-redge.media/livehls/oeu/mt/live/rai_uno/live.livx/playlist.m3u8' },
+    { name: 'Rai News 24 HD',     channel: 'RAI',       country: 'IT',    url: 'https://d3k8wzt41aflvx.cloudfront.net/RAINEWS24/Live.m3u8' },
+    { name: 'ABC News Live',      channel: 'ABC',       country: 'US',    url: 'https://abcnews-livestreams.akamaized.net/out/v1/42a9b78d0a1f4b6599bbdfb1ae512bc4/abcn-live-01-cmaf-manifest/abcn-live-01-index.m3u8' },
+    { name: 'Bloomberg Originals',channel: 'Bloomberg', country: 'US',    url: 'https://bloomberg.com/media-manifest/streams/qt.m3u8' },
+    { name: 'NHK World-Japan',    channel: 'NHK',       country: 'JP',    url: 'https://media-tyo.hls.nhkworld.jp/hls/w/live/master.m3u8' },
     // Dritte Programme
     { name: 'BR Fernsehen',   channel: 'BR',  url: 'https://mcdn.br.de/br/fs/bfs_sued/hls/de/master.m3u8' },
     { name: 'hr-fernsehen',   channel: 'HR',  url: 'https://hrhls.akamaized.net/hls/live/2024525/hrhls/master.m3u8' },

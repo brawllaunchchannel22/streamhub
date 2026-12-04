@@ -153,8 +153,15 @@ async function queueRealThumbnail(videoUrl, cacheKey, element, fallbackGradient)
 /** Drains the realThumbQueue respecting the MAX_REAL_THUMBS concurrency limit. */
 async function drainThumbQueue() {
     if (realThumbBusy) return;
+    // Pause background thumbnail video downloads while the main video player is active
+    // to prevent bandwidth and hardware-decoder contention (especially on iPad/iOS Safari).
+    const vm = typeof document !== 'undefined' ? document.getElementById('videoModal') : null;
+    if (vm && vm.classList.contains('active') && !vm.classList.contains('modal-minimized')) {
+        return;
+    }
     realThumbBusy = true;
     while (realThumbQueue.length > 0 && activeRealThumbs < MAX_REAL_THUMBS) {
+        if (vm && vm.classList.contains('active') && !vm.classList.contains('modal-minimized')) break;
         const item = realThumbQueue.shift();
         activeRealThumbs++;
         loadRealThumbnail(item.videoUrl, item.cacheKey, item.element, item.fallbackGradient)

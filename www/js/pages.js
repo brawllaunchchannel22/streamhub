@@ -158,7 +158,7 @@ function displayResults() {
         showEmpty(false);
         renderDisplayItems(toDisplay);
 
-        if (resultsCount) resultsCount.textContent = `${currentResults.length} Ergebnisse`;
+        if (resultsCount) resultsCount.textContent = `${currentResults.length} ${typeof t === 'function' ? t('results_label') : 'Ergebnisse'}`;
 
         const loadMoreContainer = document.querySelector('.load-more-container');
         if (loadMoreContainer) {
@@ -260,18 +260,21 @@ function _syncHistorySelectionUI(visibleKeys = []) {
     }
     if (toggleBtn) {
         toggleBtn.classList.toggle('active', historySelectionState.active);
+        const selLbl = typeof t === 'function' ? t('hist_select') : 'Auswählen';
+        const doneLbl = typeof t === 'function' ? t('btn_cancel') : 'Fertig';
         toggleBtn.innerHTML = historySelectionState.active
-            ? '<i class="fas fa-times"></i> Fertig'
-            : '<i class="fas fa-check-square"></i> Auswählen';
+            ? `<i class="fas fa-times"></i> ${doneLbl}`
+            : `<i class="fas fa-check-square"></i> ${selLbl}`;
     }
     if (countEl) {
-        countEl.textContent = `${selectedCnt} ausgewählt`;
+        countEl.textContent = `${selectedCnt} ${typeof t === 'function' ? t('hist_selected_cnt') : 'ausgewählt'}`;
     }
     if (delSelBtn) {
         delSelBtn.disabled = selectedCnt === 0;
+        const delLbl = typeof t === 'function' ? t('hist_del_sel') : 'Ausgewählte löschen';
         delSelBtn.innerHTML = selectedCnt > 0
-            ? `<i class="fas fa-trash-alt"></i> Ausgewählte löschen (${selectedCnt})`
-            : `<i class="fas fa-trash-alt"></i> Ausgewählte löschen`;
+            ? `<i class="fas fa-trash-alt"></i> ${delLbl} (${selectedCnt})`
+            : `<i class="fas fa-trash-alt"></i> ${delLbl}`;
     }
     if (selAllBtn && visibleKeys.length > 0) {
         const allSelected = visibleKeys.every(k => historySelectionState.selectedKeys.has(k));
@@ -1074,8 +1077,13 @@ function playLiveChannel(channel) {
         const simSec = document.getElementById('similarVideosSection');
         if (simSec) simSec.style.display = 'none';
 
-        videoPlayer.playsInline = true;
-        videoPlayer.setAttribute('playsinline', '');
+        if (typeof window._prepareVideoPreload === 'function') window._prepareVideoPreload(videoPlayer);
+        else {
+            videoPlayer.preload = 'auto';
+            videoPlayer.playsInline = true;
+            videoPlayer.setAttribute('playsinline', '');
+            videoPlayer.setAttribute('webkit-playsinline', '');
+        }
         const isMobileLandscape = typeof window !== 'undefined' &&
             window.innerWidth > window.innerHeight &&
             window.innerHeight <= 580;
@@ -1118,12 +1126,17 @@ function playLiveChannel(channel) {
             }
         }
 
-        if (channel.url.includes('.m3u8') && typeof Hls !== 'undefined') {
+        const preferNativeHls = typeof window._isAppleMobile === 'function' && window._isAppleMobile() && videoPlayer.canPlayType('application/vnd.apple.mpegurl');
+        if (channel.url.includes('.m3u8') && typeof Hls !== 'undefined' && !preferNativeHls) {
             if (Hls.isSupported()) {
                 hlsInstance = new Hls({
                     enableWorker: true,
                     lowLatencyMode: false,
-                    backBufferLength: 60
+                    startFragPrefetch: true,
+                    maxBufferLength: 30,
+                    maxMaxBufferLength: 60,
+                    maxBufferSize: 60 * 1000 * 1000,
+                    backBufferLength: 30
                 });
                 hlsInstance.loadSource(channel.url);
                 hlsInstance.attachMedia(videoPlayer);

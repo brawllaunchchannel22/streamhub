@@ -313,6 +313,75 @@ if (!storageApi || !storageApi.saveVideoProgress) {
 }
 
 // ============================================================================
+// 7. computeWrappedData (wrapped.js)
+// ============================================================================
+section('computeWrappedData (wrapped.js)');
+
+try {
+    const wrappedSrc = fs.readFileSync(path.join(ROOT, 'js/wrapped.js'), 'utf8');
+    const wrappedOut = {};
+    const wrappedFn = new Function(
+        'localStorage', 'getRecentlyWatched', 'getWatchlist', 'getWatchLater',
+        'getPlaylists', 'getAbos', 'getSearchHistory', 'getActiveProfile',
+        'getVideoProgressKey', 'getProfileKey', '_out',
+        `
+        "use strict";
+        ${wrappedSrc}
+        _out.computeWrappedData = computeWrappedData;
+        `
+    );
+
+    const mockRecent = [
+        { _uid: 'w1', title: 'Tagesschau', channel: 'ARD', topic: 'Nachrichten', duration: 900, watchedAt: '2026-12-01T23:10:00Z' },
+        { _uid: 'w2', title: 'Terra X Doku', channel: 'ZDF', topic: 'Doku', duration: 2700, watchedAt: '2026-12-02T23:30:00Z' },
+        { _uid: 'w3', title: 'Hart aber fair', channel: 'ARD', topic: 'Politik', duration: 4500, watchedAt: '2026-12-03T23:45:00Z' },
+    ];
+    lsMock.clear();
+    lsMock.setItem('videoProgressMap', JSON.stringify({
+        w1: { currentTime: 600, duration: 900, percent: 67, timestamp: 1 }
+    }));
+
+    wrappedFn(
+        lsMock,
+        () => mockRecent,
+        () => [{ _uid: 'wl1' }],
+        () => [],
+        () => [{ id: 'p1', title: 'Abend', items: [] }],
+        () => [{ name: 'Terra X' }],
+        () => ['Doku'],
+        () => ({ name: 'Alex' }),
+        storageApi.getVideoProgressKey,
+        (k) => k,
+        wrappedOut
+    );
+
+    const wData = wrappedOut.computeWrappedData(2026);
+    assert(wData.year === 2026, 'Wrapped Jahr ist 2026');
+    assert(wData.profileName === 'Alex', 'Profilname übernommen');
+    assert(wData.totalVideos === 3, '3 Videos gezählt');
+    assert(wData.totalSeconds === 600 + 2700 + 4500, 'Sehzeit kombiniert Fortschritt + abgeschlossene Dauer');
+    assert(wData.topChannel && wData.topChannel.name === 'ARD' && wData.topChannel.count === 2, 'Top-Sender ist ARD (2x)');
+    assert(wData.longestStreak === 3, '3-Tage-Streak erkannt');
+    assert(wData.longestVideo && wData.longestVideo.title === 'Hart aber fair', 'Längstes Video erkannt');
+    assert(wData.persona && wData.persona.id === 'night_owl', 'Nachteule-Persona bei 23 Uhr erkannt');
+
+    // Leerer Zustand
+    wrappedFn(
+        createLsMock(),
+        () => [], () => [], () => [], () => [], () => [], () => [],
+        () => null,
+        storageApi.getVideoProgressKey,
+        (k) => k,
+        wrappedOut
+    );
+    const emptyW = wrappedOut.computeWrappedData(2026);
+    assert(emptyW.totalVideos === 0 && emptyW.topChannel === null && emptyW.longestStreak === 0,
+        'Leerer Verlauf liefert sauberen 0-Zustand ohne Crash');
+} catch (e) {
+    fail('computeWrappedData', e.message);
+}
+
+// ============================================================================
 // ERGEBNIS-ZUSAMMENFASSUNG
 // ============================================================================
 console.log('\n' + '─'.repeat(50));

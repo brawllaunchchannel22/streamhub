@@ -50,9 +50,11 @@ async function loadDefaultContent() {
         if (typeof window !== 'undefined') window.dispatchEvent(new Event('streamhub:home'));
         const isKids = getActiveProfile().isKids;
         if (sectionTitle) {
+            const recTitle = typeof t === 'function' ? t('recommended_title') : 'Für dich empfohlen';
+            const recKids  = typeof t === 'function' ? t('recommended_kids')  : 'Für dich empfohlen (Kinder-Modus)';
             const titleHtml = isKids
-                ? '<i class="fas fa-child" style="color:#10b981;"></i> Für dich empfohlen (Kinder-Modus)'
-                : '<i class="fas fa-fire"></i> Für dich empfohlen';
+                ? `<i class="fas fa-child" style="color:#10b981;"></i> ${recKids}`
+                : `<i class="fas fa-fire"></i> ${recTitle}`;
             sectionTitle.innerHTML = `${titleHtml} <button id="fypRefreshBtn" onclick="loadDefaultContent()" title="Aktualisieren" style="background:none;border:none;color:var(--text-secondary);cursor:pointer;margin-left:8px;font-size:0.9rem;"><i class="fas fa-sync-alt"></i></button>`;
         }
         await loadRecommendations();
@@ -750,7 +752,7 @@ async function _fetchJsonEpg(url, extraHeaders = {}) {
             }, 10000);
             window._nativeFetchPending[reqId] = (json) => { clearTimeout(timer); resolve(json); };
             try {
-                window.AndroidNativeTheme.fetchUrl(reqId, url, 'StreamHub/3.0.8');
+                window.AndroidNativeTheme.fetchUrl(reqId, url, 'StreamHub/3.0.9');
             } catch { clearTimeout(timer); resolve(null); }
         });
     }
@@ -867,6 +869,49 @@ async function loadEPGForDay(dayStr, forceRefresh = false) {
         .catch(() => {});
 
     await Promise.allSettled([ardPromise, zdfPromise, arteFrPromise]);
+
+    // 4. Fallback-EPG-Blöcke für internationale & Auslands-Sender (ORF, SRF, RTS, France 24, RAI, NHK, DW)
+    const INTL_EPG_INFO = {
+        'DW Deutsch':         { title: 'DW Deutsch — Nachrichten & Dokus',        desc: 'Internationales Programm der Deutschen Welle auf Deutsch.' },
+        'DW English':         { title: 'DW News — Global Affairs & Analysis',     desc: 'Deutsche Welle English 24/7 news & documentaries.' },
+        'DW Español':         { title: 'DW Español — Noticias y Reportajes',      desc: 'Señal en vivo de Deutsche Welle en español.' },
+        'WELT':               { title: 'WELT — Live-Nachrichten & Dokus',         desc: 'Nachrichten, Wirtschaft & Reportagen rund um die Uhr.' },
+        'n-tv':               { title: 'n-tv — Der Nachrichtensender',            desc: 'Aktuelle Nachrichten, Börse & Dokumentationen.' },
+        'Deluxe Music':       { title: 'Deluxe Music — Musikvideos 24/7',         desc: 'Non-Stop Musikvideos und Charts.' },
+        'Welt der Wunder TV': { title: 'Welt der Wunder TV — Wissen & Technik',   desc: 'Wissenschaft, Technik und spannende Reportagen.' },
+        'Bibel TV':           { title: 'Bibel TV — Vollprogramm',                 desc: 'Dokumentationen, Filme, Gespräche & Musik.' },
+        'SRF info':           { title: 'SRF info — Nachrichten & Hintergrund',    desc: 'Schweizer Informationsprogramm der SRG SSR.' },
+        'RTS 1':              { title: 'RTS Un — Programme en direct (Suisse)',   desc: 'Télévision suisse romande en direct (FR).' },
+        'France 24 Français': { title: 'France 24 — L’info en continu',           desc: 'Chaîne d’information internationale en français (24/7).' },
+        'France 24 English':  { title: 'France 24 — Breaking World News',         desc: '24/7 international news channel from Paris (EN).' },
+        'France 24 Español':  { title: 'France 24 — Noticias Internacionales',    desc: 'Actualidad internacional en directo las 24 horas.' },
+        'TV5MONDE Europe':    { title: 'TV5MONDE — Chaîne francophone',           desc: 'Cinéma, culture, séries et information en français.' },
+        'BFM TV':             { title: 'BFM TV — Info en direct',                 desc: 'Première chaîne d’information en France.' },
+        'Euronews Français':  { title: 'Euronews — L’actualité européenne',       desc: 'Toute l’actualité européenne et internationale.' },
+        'Rai 1 HD':           { title: 'Rai 1 — Diretta TV (Italia)',             desc: 'Canale ammiraglio della RAI in diretta (IT).' },
+        'Rai News 24 HD':     { title: 'Rai News 24 — Ultime Notizie',            desc: 'Informazione continua 24 ore su 24 (IT).' },
+        'ABC News Live':      { title: 'ABC News Live — US & World Breaking News',desc: '24/7 live news streaming from ABC News (US).' },
+        'Bloomberg Originals':{ title: 'Bloomberg Originals — Business & Tech',   desc: 'Global finance, tech & documentary originals.' },
+        'NHK World-Japan':    { title: 'NHK World-Japan — Newsline & Culture',    desc: 'Japanese public international broadcast in English.' }
+    };
+    const [ey, em, ed] = targetDay.split('-').map(Number);
+    const dayStartMs = Date.UTC(ey, em - 1, ed, 0, 0, 0) - 3600 * 1000;
+    Object.entries(INTL_EPG_INFO).forEach(([chName, info]) => {
+        if (daySchedule[chName] && daySchedule[chName].length > 0) return;
+        const list = ensureArr(chName);
+        for (let h = 0; h < 24; h += 2) {
+            const startMs = dayStartMs + h * 3600 * 1000;
+            const endMs   = startMs + 2 * 3600 * 1000;
+            list.push({
+                title: info.title,
+                subtitle: '',
+                description: info.desc,
+                startMs,
+                endMs,
+                image: ''
+            });
+        }
+    });
 
     // Chronologisch sortieren und Duplikate nach startMs+title entfernen
     Object.keys(daySchedule).forEach(chName => {
@@ -1023,7 +1068,7 @@ async function checkForUpdate() {
         if (!res.ok) throw new Error('GitHub API: ' + res.status);
         const data = await res.json();
         const latestTag = (data.tag_name || '').replace(/^v/, '');
-        const currentVer = (typeof APP_VERSION !== 'undefined') ? APP_VERSION : '3.0.8';
+        const currentVer = (typeof APP_VERSION !== 'undefined') ? APP_VERSION : '3.0.9';
         const curVerEl = document.getElementById('updateCurrentVersion');
         if (curVerEl) curVerEl.textContent = currentVer;
         const isNewer = latestTag && latestTag !== currentVer &&

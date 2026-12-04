@@ -337,7 +337,7 @@ public class MainActivity extends BridgeActivity {
                     @android.webkit.JavascriptInterface
                     public void fetchUrl(String reqId, String urlStr, String userAgent) {
                         final String ua = (userAgent != null && !userAgent.isEmpty())
-                            ? userAgent : "StreamHub/3.0.8";
+                            ? userAgent : "StreamHub/3.0.9";
                         new Thread(() -> {
                             HttpURLConnection conn = null;
                             try {

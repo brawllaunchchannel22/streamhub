@@ -1,0 +1,6 @@
+- StreamHub Wrapped (year-in-review story with synth soundtrack & PNG export)
+- Video player zoom (pinch-to-zoom, fill/crop, 1.25x-2.0x presets)
+- iPad/Safari preload & buffering improvements
+- International public channels (WELT, n-tv, SRF, RTS, France 24, Rai, NHK, ABC, Bloomberg) with EPG
+- Multi-language UI (DE, EN, FR, ES, IT)
+- Fix stuck loading spinner on Live tab
