@@ -1,0 +1,4 @@
+- StreamHub Wrapped 2026 holographic story redesign with synth beat & PNG poster export
+- Video player zoom fix (including fullscreen/landscape & fill/crop mode)
+- Android: Enabled internal audio playback capture for screen recorders
+- Full multi-language UI (DE, EN, FR, ES, IT) & responsive layout fixes

@@ -375,10 +375,15 @@ function openCardContextMenu(item, cardEl, event) {
         </button>
     `).join('');
 
+    const selLbl = typeof t === 'function' ? t('batch_select') : 'Auswählen';
     menu.innerHTML = `
         <div style="font-weight:700;font-size:0.95rem;padding:8px 12px 12px;border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cbd5e1;">
             <i class="fas fa-play-circle" style="color:var(--primary-color);margin-right:6px;"></i> ${item.title}
         </div>
+        <button class="ctx-btn ctx-select">
+            <i class="fas fa-check-circle" style="color:#6366f1;"></i>
+            ${selLbl}
+        </button>
         <button class="ctx-btn ctx-watchlater">
             <i class="${inWLater ? 'fas' : 'far'} fa-clock" style="color:#f59e0b;"></i>
             ${inWLater ? 'Aus „Später ansehen" entfernen' : 'Zu „Später ansehen" hinzufügen'}
@@ -422,6 +427,15 @@ function openCardContextMenu(item, cardEl, event) {
     const wlBtn     = cardEl ? cardEl.querySelector('.watchlist-btn')  : null;
     const wlaterBtn = cardEl ? cardEl.querySelector('.watchlater-btn') : null;
 
+    bindCtxBtn(menu.querySelector('.ctx-select'), () => {
+        closeCtx();
+        if (typeof window._setBatchSelectMode === 'function') {
+            window._setBatchSelectMode(true);
+        }
+        if (cardEl && typeof window._toggleCardBatchSelect === 'function') {
+            window._toggleCardBatchSelect(cardEl, item);
+        }
+    });
     bindCtxBtn(menu.querySelector('.ctx-watchlater'), () => { toggleWatchLater(item, wlaterBtn); closeCtx(); });
     bindCtxBtn(menu.querySelector('.ctx-watchlist'),  () => { toggleWatchlist(item, wlBtn);      closeCtx(); });
 
@@ -462,6 +476,7 @@ window.openCardContextMenu = openCardContextMenu;
 function createVideoCard(item, index) {
     const card = document.createElement('div');
     card.className = 'video-card';
+    card._videoItem = item;
 
     const duration     = Math.round(item.duration / 60);
     const durationText = duration > 0 ? `${duration} Min` : 'Live';
@@ -486,6 +501,7 @@ function createVideoCard(item, index) {
 
     card.innerHTML = `
         <div class="video-thumbnail" id="${thumbnailId}" style="background:${gradient};">
+            <span class="select-circle" aria-hidden="true"><i class="fas fa-check"></i></span>
             <span class="sender-logo thumb-overlay-logo">${item.channel}</span>
             <span class="duration-badge">${durationText}</span>
             <button class="watchlist-btn${inWL ? ' watchlist-active' : ''}" title="${inWL ? 'Von Merkliste entfernen' : 'Zur Merkliste hinzufügen'}" aria-label="Merkliste">
@@ -553,6 +569,14 @@ function createVideoCard(item, index) {
 
     card.addEventListener('click', (e) => {
         if (card.classList.contains('history-selectable')) return;
+        if (window._batchSelectMode) {
+            e.stopPropagation();
+            e.preventDefault();
+            if (typeof window._toggleCardBatchSelect === 'function') {
+                window._toggleCardBatchSelect(card, item);
+            }
+            return;
+        }
         if (e.target.closest?.('.watchlist-btn, .watchlater-btn, .history-del-btn')) return;
         if (longPressed || (Date.now() - lastScrollDrag) < 450) {
             e.stopPropagation();
@@ -876,7 +900,7 @@ function createSeriesCard(seriesName, episodes) {
         <div class="series-card-thumbnail" id="${thumbnailId}" style="background:${gradient};">
             <span class="sender-logo thumb-overlay-logo">${firstEpisode.channel || ''}</span>
             <div class="duration-badge" style="display:inline-flex;align-items:center;gap:4px;">
-                <i class="fas fa-layer-group"></i> <span id="${countBadgeId}">${initCount} ${initCount === 1 ? 'Folge' : 'Folgen'}</span>
+                <i class="fas fa-layer-group"></i> <span id="${countBadgeId}">${initCount} ${initCount === 1 ? (typeof t === 'function' ? t('ep_single') : 'Folge') : (typeof t === 'function' ? t('ep_plural') : 'Folgen')}</span>
             </div>
         </div>
         <div class="series-card-content">
@@ -884,7 +908,7 @@ function createSeriesCard(seriesName, episodes) {
             <div class="series-card-meta">
                 <span class="channel-badge">${firstEpisode.channel || ''}</span>
                 <span class="channel-badge" style="background:rgba(99,102,241,0.18);color:#818cf8;font-size:0.72rem;"><i class="fas fa-tv"></i> Serie</span>
-                <span id="${countMetaId}">${initCount} ${initCount === 1 ? 'Folge' : 'Folgen'}</span>
+                <span id="${countMetaId}">${initCount} ${initCount === 1 ? (typeof t === 'function' ? t('ep_single') : 'Folge') : (typeof t === 'function' ? t('ep_plural') : 'Folgen')}</span>
             </div>
         </div>
     `;
@@ -904,7 +928,9 @@ function createSeriesCard(seriesName, episodes) {
             const seasons = data.totalSeasons || 1;
             if (count > 0) {
                 const suffix   = data.hasMoreThanLimit ? '+' : '';
-                const epLabel  = `${count}${suffix} ${count === 1 ? 'Folge' : 'Folgen'}`;
+                const epS = typeof t === 'function' ? t('ep_single') : 'Folge';
+                const epP = typeof t === 'function' ? t('ep_plural') : 'Folgen';
+                const epLabel  = `${count}${suffix} ${count === 1 ? epS : epP}`;
                 const metaText = seasons > 1 ? `${seasons} Staffeln · ${epLabel}` : epLabel;
                 const badgeEl  = document.getElementById(countBadgeId);
                 const metaEl   = document.getElementById(countMetaId);
@@ -1055,7 +1081,7 @@ async function openSeriesDetail(seriesName, episodes) {
                     <div class="series-info-meta">
                         <span><i class="fas fa-tv"></i> ${primaryChannel}</span>
                         <span><i class="fas fa-layer-group"></i> ${totalSeasons} ${totalSeasons === 1 ? 'Staffel' : 'Staffeln'}</span>
-                        <span><i class="fas fa-list"></i> ${parsedEpisodes.length}${epSuffix} ${parsedEpisodes.length === 1 ? 'Folge' : 'Folgen'}</span>
+                        <span><i class="fas fa-list"></i> ${parsedEpisodes.length}${epSuffix} ${parsedEpisodes.length === 1 ? (typeof t === 'function' ? t('ep_single') : 'Folge') : (typeof t === 'function' ? t('ep_plural') : 'Folgen')}</span>
                         ${extrasList.length > 0 ? `<span><i class="fas fa-film"></i> ${extrasList.length} Extras</span>` : ''}
                         ${tmdbDetails?.first_air_date ? `<span><i class="fas fa-calendar"></i> ${tmdbDetails.first_air_date.split('-')[0]}</span>` : ''}
                         ${tmdbDetails?.vote_average ? `<span><i class="fas fa-star" style="color:#eab308;"></i> ${tmdbDetails.vote_average.toFixed(1)}/10</span>` : ''}
@@ -1100,7 +1126,7 @@ async function openSeriesDetail(seriesName, episodes) {
                 seasonHeader.innerHTML = `
                     <h3>
                         <i class="fas fa-layer-group"></i> Staffel ${seasonNum}
-                        <span>(${seasonEpisodes.length} ${seasonEpisodes.length === 1 ? 'Folge' : 'Folgen'})</span>
+                        <span>(${seasonEpisodes.length} ${seasonEpisodes.length === 1 ? (typeof t === 'function' ? t('ep_single') : 'Folge') : (typeof t === 'function' ? t('ep_plural') : 'Folgen')})</span>
                     </h3>
                 `;
                 episodesGrid.appendChild(seasonHeader);
@@ -1151,6 +1177,112 @@ function showEmpty(show) {
         if (loadingState) loadingState.style.display = 'none';
         if (videoGrid)    videoGrid.innerHTML          = '';
     }
+}
+
+// ── Google Photos-style Batch-Auswahl (Aktivierung via Rechtsklick / Long-Press) ─
+
+function initBatchSelection() {
+    const bar       = document.getElementById('batchDownloadBar');
+    const dock      = document.getElementById('batchDock');
+    const countEl   = document.getElementById('batchSelectCount');
+    const allBtn    = document.getElementById('batchSelectAllBtn');
+    const dlBtn     = document.getElementById('batchDownloadStartBtn');
+    const cancelBtn = document.getElementById('batchSelectCancelBtn');
+    if (!bar) return;
+
+    const selectedMap = new Map(); // key -> item
+
+    const itemKey = (item) => getVideoProgressKey(item) || item.url_video_hd || item.url_video || item.title;
+
+    const getActiveGridSelector = () => {
+        const candidates = [
+            ['seriesDetailPage', '#seriesEpisodesGrid .video-card'],
+            ['watchlistPage', '#watchlistGrid .video-card'],
+            ['watchLaterPage', '#watchLaterGrid .video-card'],
+            ['playlistDetailPage', '#playlistDetailGrid .video-card'],
+            ['mainVideoSection', '#videoGrid .video-card']
+        ];
+        for (const [pageId, sel] of candidates) {
+            const el = document.getElementById(pageId);
+            if (el && el.style.display !== 'none') return sel;
+        }
+        return '.video-card';
+    };
+
+    const syncBar = () => {
+        const cnt = selectedMap.size;
+        const selWord = typeof t === 'function' ? t('hist_selected_cnt') : 'ausgewählt';
+        if (countEl) countEl.textContent = `${cnt} ${selWord}`;
+        if (dlBtn)   dlBtn.disabled = cnt === 0;
+        const selecting = Boolean(window._batchSelectMode);
+        if (dock) dock.style.display = selecting ? 'flex' : 'none';
+        bar.style.display = selecting ? 'flex' : 'none';
+    };
+    window._syncFloatingBatchBtn = syncBar;
+
+    const setMode = (active) => {
+        window._batchSelectMode = Boolean(active);
+        document.body.classList.toggle('batch-select-mode', window._batchSelectMode);
+        if (!window._batchSelectMode) {
+            selectedMap.clear();
+            document.querySelectorAll('.video-card.batch-selected').forEach(c => c.classList.remove('batch-selected'));
+        }
+        syncBar();
+        if (typeof window._syncNativeBackHandler === 'function') window._syncNativeBackHandler();
+    };
+    window._setBatchSelectMode = setMode;
+
+    window._toggleCardBatchSelect = (card, item) => {
+        const key = itemKey(item);
+        if (selectedMap.has(key)) {
+            selectedMap.delete(key);
+            card.classList.remove('batch-selected');
+        } else {
+            selectedMap.set(key, item);
+            card.classList.add('batch-selected');
+        }
+        syncBar();
+    };
+
+    if (cancelBtn) cancelBtn.addEventListener('click', () => setMode(false));
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && window._batchSelectMode) {
+            setMode(false);
+        }
+    });
+
+    if (allBtn) {
+        allBtn.addEventListener('click', () => {
+            const cards = Array.from(document.querySelectorAll(getActiveGridSelector()));
+            const allSelected = cards.length > 0 && cards.every(c => c.classList.contains('batch-selected'));
+            if (allSelected) {
+                selectedMap.clear();
+                cards.forEach(c => c.classList.remove('batch-selected'));
+            } else {
+                cards.forEach(c => {
+                    if (c._videoItem) {
+                        selectedMap.set(itemKey(c._videoItem), c._videoItem);
+                        c.classList.add('batch-selected');
+                    }
+                });
+            }
+            syncBar();
+        });
+    }
+
+    if (dlBtn) {
+        dlBtn.addEventListener('click', async () => {
+            const items = Array.from(selectedMap.values());
+            if (items.length === 0) return;
+            setMode(false);
+            if (typeof startBatchDownload === 'function') {
+                await startBatchDownload(items);
+            }
+        });
+    }
+
+    syncBar();
 }
 
 console.log('[cards.js] loaded');

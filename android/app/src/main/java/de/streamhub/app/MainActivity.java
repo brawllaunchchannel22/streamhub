@@ -337,7 +337,7 @@ public class MainActivity extends BridgeActivity {
                     @android.webkit.JavascriptInterface
                     public void fetchUrl(String reqId, String urlStr, String userAgent) {
                         final String ua = (userAgent != null && !userAgent.isEmpty())
-                            ? userAgent : "StreamHub/3.0.9";
+                            ? userAgent : "StreamHub/3.1.1";
                         new Thread(() -> {
                             HttpURLConnection conn = null;
                             try {
@@ -397,11 +397,409 @@ public class MainActivity extends BridgeActivity {
                             }
                         }).start();
                     }
+
+                    // CORS-free native YouTube search & playlist parser via InnerTube JSON API
+                    // (zero consent wall, tiny response, works reliably on EU mobile/WiFi IPs)
+                    @android.webkit.JavascriptInterface
+                    public void fetchYoutubeParsed(String reqId, String mode, String queryOrId, String acceptLang) {
+                        final String safeId = reqId.replace("'", "");
+                        final String rawInput = queryOrId == null ? "" : queryOrId.trim();
+                        final String lang = (acceptLang != null && !acceptLang.isEmpty())
+                            ? acceptLang : "de-DE,de;q=0.9,en-US;q=0.8,en;q=0.7";
+                        final String hl = lang.length() >= 2 ? lang.substring(0, 2).toLowerCase() : "de";
+                        final String gl = "en".equals(hl) ? "US" : hl.toUpperCase();
+                        new Thread(() -> {
+                            String outJson = null;
+                            try {
+                                // 1) Primary: InnerTube JSON API (fast, no consent redirect)
+                                String apiUrl = "playlist".equals(mode)
+                                    ? "https://www.youtube.com/youtubei/v1/browse?prettyPrint=false"
+                                    : "https://www.youtube.com/youtubei/v1/search?prettyPrint=false";
+                                org.json.JSONObject clientObj = new org.json.JSONObject();
+                                clientObj.put("clientName", "WEB");
+                                clientObj.put("clientVersion", "2.20250312.04.00");
+                                clientObj.put("hl", hl);
+                                clientObj.put("gl", gl);
+                                org.json.JSONObject ctxObj = new org.json.JSONObject();
+                                ctxObj.put("client", clientObj);
+                                org.json.JSONObject bodyObj = new org.json.JSONObject();
+                                bodyObj.put("context", ctxObj);
+                                String cleanPlId = rawInput.startsWith("VL") ? rawInput.substring(2) : rawInput;
+                                if ("playlist".equals(mode)) {
+                                    bodyObj.put("browseId", "VL" + cleanPlId);
+                                } else {
+                                    bodyObj.put("query", rawInput);
+                                }
+
+                                org.json.JSONObject root = ytPostJson(apiUrl, bodyObj.toString(), lang);
+                                if (root != null) {
+                                    if ("playlist".equals(mode)) {
+                                        org.json.JSONArray vids = new org.json.JSONArray();
+                                        java.util.HashSet<String> seen = new java.util.HashSet<>();
+                                        ytWalkPlaylist(root, cleanPlId, vids, seen);
+                                        android.util.Log.d("StreamHubYT", "InnerTube playlist " + cleanPlId + " -> " + vids.length() + " videos");
+                                        if (vids.length() > 0) outJson = vids.toString();
+                                    } else {
+                                        org.json.JSONArray vids = new org.json.JSONArray();
+                                        org.json.JSONArray pls = new org.json.JSONArray();
+                                        java.util.HashSet<String> seenV = new java.util.HashSet<>();
+                                        java.util.HashSet<String> seenP = new java.util.HashSet<>();
+                                        ytWalkSearch(root, vids, pls, seenV, seenP);
+                                        android.util.Log.d("StreamHubYT", "InnerTube search '" + rawInput + "' -> " + vids.length() + "v " + pls.length() + "p");
+                                        if (vids.length() > 0 || pls.length() > 0) {
+                                            org.json.JSONObject res = new org.json.JSONObject();
+                                            res.put("videos", vids);
+                                            res.put("playlists", pls);
+                                            outJson = res.toString();
+                                        }
+                                    }
+                                }
+
+                                // 2) Fallback: HTML fetch with EU consent cookie if InnerTube returned empty
+                                if (outJson == null) {
+                                    String encoded = java.net.URLEncoder.encode(cleanPlId, "UTF-8");
+                                    String urlStr = "playlist".equals(mode)
+                                        ? "https://www.youtube.com/playlist?list=" + encoded
+                                        : "https://www.youtube.com/results?search_query=" + java.net.URLEncoder.encode(rawInput, "UTF-8");
+                                    HttpURLConnection conn = null;
+                                    try {
+                                        conn = (HttpURLConnection) new URL(urlStr).openConnection();
+                                        conn.setInstanceFollowRedirects(true);
+                                        conn.setConnectTimeout(8000);
+                                        conn.setReadTimeout(12000);
+                                        conn.setRequestProperty("User-Agent",
+                                            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+                                        conn.setRequestProperty("Accept-Language", lang);
+                                        conn.setRequestProperty("Cookie", "CONSENT=YES+cb; SOCS=CAESEwgDEgk0ODE3Nzk3MjQaAmRlIAEaBgiA_LyaBg");
+                                        int code = conn.getResponseCode();
+                                        if (code >= 200 && code < 300) {
+                                            java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                                            try (InputStream is = conn.getInputStream()) {
+                                                byte[] buf = new byte[8192];
+                                                int len;
+                                                while ((len = is.read(buf)) != -1) baos.write(buf, 0, len);
+                                            }
+                                            String html = baos.toString("UTF-8");
+                                            String marker = "var ytInitialData = ";
+                                            int start = html.indexOf(marker);
+                                            if (start != -1) {
+                                                start += marker.length();
+                                                int end = html.indexOf(";</script>", start);
+                                                if (end != -1) {
+                                                    org.json.JSONObject htmlRoot = new org.json.JSONObject(html.substring(start, end));
+                                                    if ("playlist".equals(mode)) {
+                                                        org.json.JSONArray vids = new org.json.JSONArray();
+                                                        java.util.HashSet<String> seen = new java.util.HashSet<>();
+                                                        ytWalkPlaylist(htmlRoot, cleanPlId, vids, seen);
+                                                        outJson = vids.toString();
+                                                        android.util.Log.d("StreamHubYT", "HTML playlist " + cleanPlId + " -> " + vids.length() + " videos");
+                                                    } else {
+                                                        org.json.JSONArray vids = new org.json.JSONArray();
+                                                        org.json.JSONArray pls = new org.json.JSONArray();
+                                                        java.util.HashSet<String> seenV = new java.util.HashSet<>();
+                                                        java.util.HashSet<String> seenP = new java.util.HashSet<>();
+                                                        ytWalkSearch(htmlRoot, vids, pls, seenV, seenP);
+                                                        org.json.JSONObject res = new org.json.JSONObject();
+                                                        res.put("videos", vids);
+                                                        res.put("playlists", pls);
+                                                        outJson = res.toString();
+                                                        android.util.Log.d("StreamHubYT", "HTML search '" + rawInput + "' -> " + vids.length() + "v " + pls.length() + "p");
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } finally {
+                                        if (conn != null) conn.disconnect();
+                                    }
+                                }
+
+                                if (outJson != null) {
+                                    String b64 = android.util.Base64.encodeToString(
+                                        outJson.getBytes("UTF-8"), android.util.Base64.NO_WRAP);
+                                    runOnUiThread(() -> {
+                                        WebView wv = getBridge().getWebView();
+                                        if (wv != null) wv.evaluateJavascript(
+                                            "window._onNativeFetch && window._onNativeFetch('" + safeId + "', true, '" + b64 + "')", null);
+                                    });
+                                    return;
+                                }
+                            } catch (Exception e) {
+                                android.util.Log.e("StreamHubYT", mode + " error: " + e.getMessage());
+                            }
+                            runOnUiThread(() -> {
+                                WebView wv = getBridge().getWebView();
+                                if (wv != null) wv.evaluateJavascript(
+                                    "window._onNativeFetch && window._onNativeFetch('" + safeId + "', false, '')", null);
+                            });
+                        }).start();
+                    }
                 }, "AndroidNativeTheme");
             }
         });
 
         hideSystemUI();
+    }
+
+    private static org.json.JSONObject ytPostJson(String urlStr, String jsonBody, String acceptLang) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(urlStr).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setInstanceFollowRedirects(true);
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(12000);
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            conn.setRequestProperty("User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36");
+            conn.setRequestProperty("Accept-Language", acceptLang);
+            conn.setRequestProperty("Origin", "https://www.youtube.com");
+            conn.setRequestProperty("Referer", "https://www.youtube.com/");
+            byte[] payload = jsonBody.getBytes("UTF-8");
+            conn.setFixedLengthStreamingMode(payload.length);
+            try (java.io.OutputStream os = conn.getOutputStream()) {
+                os.write(payload);
+            }
+            int code = conn.getResponseCode();
+            if (code >= 200 && code < 300) {
+                java.io.ByteArrayOutputStream baos = new java.io.ByteArrayOutputStream();
+                try (InputStream is = conn.getInputStream()) {
+                    byte[] buf = new byte[8192];
+                    int len;
+                    while ((len = is.read(buf)) != -1) baos.write(buf, 0, len);
+                }
+                return new org.json.JSONObject(baos.toString("UTF-8"));
+            }
+            android.util.Log.w("StreamHubYT", "InnerTube HTTP " + code + " for " + urlStr);
+        } catch (Exception e) {
+            android.util.Log.w("StreamHubYT", "InnerTube err: " + e.getMessage());
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+        return null;
+    }
+
+    private static String ytExtractText(Object obj) {
+        if (obj == null) return "";
+        if (obj instanceof String) return (String) obj;
+        if (obj instanceof org.json.JSONObject) {
+            org.json.JSONObject jo = (org.json.JSONObject) obj;
+            if (jo.has("content") && !jo.isNull("content")) return jo.optString("content", "");
+            if (jo.has("simpleText") && !jo.isNull("simpleText")) return jo.optString("simpleText", "");
+            org.json.JSONArray runs = jo.optJSONArray("runs");
+            if (runs != null) {
+                StringBuilder sb = new StringBuilder();
+                for (int i = 0; i < runs.length(); i++) {
+                    org.json.JSONObject r = runs.optJSONObject(i);
+                    if (r != null) sb.append(r.optString("text", ""));
+                }
+                return sb.toString();
+            }
+        }
+        return "";
+    }
+
+    private static void ytWalkSearch(Object node, org.json.JSONArray vids, org.json.JSONArray pls,
+                                     java.util.HashSet<String> seenV, java.util.HashSet<String> seenP) {
+        if (node == null || (vids.length() >= 24 && pls.length() >= 12)) return;
+        if (node instanceof org.json.JSONArray) {
+            org.json.JSONArray arr = (org.json.JSONArray) node;
+            for (int i = 0; i < arr.length(); i++) ytWalkSearch(arr.opt(i), vids, pls, seenV, seenP);
+            return;
+        }
+        if (!(node instanceof org.json.JSONObject)) return;
+        org.json.JSONObject jo = (org.json.JSONObject) node;
+        try {
+            org.json.JSONObject vr = jo.optJSONObject("videoRenderer");
+            if (vr != null && vids.length() < 24) {
+                String vid = vr.optString("videoId", "");
+                if (vid.length() == 11 && seenV.add(vid)) {
+                    org.json.JSONObject item = new org.json.JSONObject();
+                    item.put("type", "video");
+                    item.put("videoId", vid);
+                    String vTitle = ytExtractText(vr.opt("title"));
+                    String vChan = ytExtractText(vr.opt("ownerText"));
+                    item.put("title", vTitle.isEmpty() ? "YouTube Video" : vTitle);
+                    item.put("channel", vChan.isEmpty() ? "YouTube" : vChan);
+                    item.put("duration", ytExtractText(vr.opt("lengthText")));
+                    item.put("views", ytExtractText(vr.opt("shortViewCountText")));
+                    item.put("thumbnail", "https://i.ytimg.com/vi/" + vid + "/hqdefault.jpg");
+                    item.put("url", "https://www.youtube.com/watch?v=" + vid);
+                    vids.put(item);
+                }
+            }
+            org.json.JSONObject pr = jo.optJSONObject("playlistRenderer");
+            if (pr != null && pls.length() < 12) {
+                String pid = pr.optString("playlistId", "");
+                if (!pid.isEmpty() && seenP.add(pid)) {
+                    String thumb = "";
+                    org.json.JSONArray thumbsArr = pr.optJSONArray("thumbnails");
+                    if (thumbsArr != null && thumbsArr.length() > 0) {
+                        org.json.JSONObject t0 = thumbsArr.optJSONObject(0);
+                        org.json.JSONArray ts = t0 != null ? t0.optJSONArray("thumbnails") : null;
+                        if (ts != null && ts.length() > 0) thumb = ts.optJSONObject(ts.length() - 1).optString("url", "");
+                    }
+                    org.json.JSONObject item = new org.json.JSONObject();
+                    item.put("type", "playlist");
+                    item.put("playlistId", pid);
+                    String pTitle = ytExtractText(pr.opt("title"));
+                    String ch = ytExtractText(pr.opt("longBylineText"));
+                    if (ch.isEmpty()) ch = ytExtractText(pr.opt("shortBylineText"));
+                    item.put("title", pTitle.isEmpty() ? "Playlist" : pTitle);
+                    item.put("channel", ch.isEmpty() ? "YouTube" : ch);
+                    item.put("videoCount", pr.optString("videoCount", ""));
+                    item.put("thumbnail", thumb);
+                    item.put("url", "https://www.youtube.com/playlist?list=" + pid);
+                    pls.put(item);
+                }
+            }
+            org.json.JSONObject lm = jo.optJSONObject("lockupViewModel");
+            if (lm != null && pls.length() < 12 && "LOCKUP_CONTENT_TYPE_PLAYLIST".equals(lm.optString("contentType", ""))) {
+                String pid = lm.optString("contentId", "");
+                if (!pid.isEmpty() && seenP.add(pid)) {
+                    org.json.JSONObject metaVM = lm.optJSONObject("metadata") != null
+                        ? lm.optJSONObject("metadata").optJSONObject("lockupMetadataViewModel") : null;
+                    String title = metaVM != null ? ytExtractText(metaVM.opt("title")) : "Playlist";
+                    String channel = "YouTube";
+                    if (metaVM != null && metaVM.optJSONObject("metadata") != null) {
+                        org.json.JSONObject cm = metaVM.optJSONObject("metadata").optJSONObject("contentMetadataViewModel");
+                        org.json.JSONArray rows = cm != null ? cm.optJSONArray("metadataRows") : null;
+                        if (rows != null && rows.length() > 0) {
+                            org.json.JSONArray parts = rows.optJSONObject(0).optJSONArray("metadataParts");
+                            if (parts != null && parts.length() > 0) {
+                                String c = ytExtractText(parts.optJSONObject(0).opt("text"));
+                                if (!c.isEmpty()) channel = c;
+                            }
+                        }
+                    }
+                    String thumb = "";
+                    String videoCount = "";
+                    org.json.JSONObject ci = lm.optJSONObject("contentImage");
+                    org.json.JSONObject ctv = ci != null ? ci.optJSONObject("collectionThumbnailViewModel") : null;
+                    org.json.JSONObject pt = ctv != null ? ctv.optJSONObject("primaryThumbnail") : null;
+                    org.json.JSONObject tvm = pt != null ? pt.optJSONObject("thumbnailViewModel") : null;
+                    if (tvm != null) {
+                        org.json.JSONObject img = tvm.optJSONObject("image");
+                        org.json.JSONArray srcs = img != null ? img.optJSONArray("sources") : null;
+                        if (srcs != null && srcs.length() > 0) thumb = srcs.optJSONObject(srcs.length() - 1).optString("url", "");
+                        org.json.JSONArray ovs = tvm.optJSONArray("overlays");
+                        if (ovs != null) {
+                            for (int i = 0; i < ovs.length(); i++) {
+                                org.json.JSONObject ob = ovs.optJSONObject(i).optJSONObject("thumbnailOverlayBadgeViewModel");
+                                org.json.JSONArray bs = ob != null ? ob.optJSONArray("thumbnailBadges") : null;
+                                if (bs != null && bs.length() > 0) {
+                                    org.json.JSONObject b = bs.optJSONObject(0).optJSONObject("thumbnailBadgeViewModel");
+                                    if (b != null && !b.optString("text", "").isEmpty()) { videoCount = b.optString("text"); break; }
+                                }
+                            }
+                        }
+                    }
+                    org.json.JSONObject item = new org.json.JSONObject();
+                    item.put("type", "playlist");
+                    item.put("playlistId", pid);
+                    item.put("title", title.isEmpty() ? "Playlist" : title);
+                    item.put("channel", channel);
+                    item.put("videoCount", videoCount);
+                    item.put("thumbnail", thumb);
+                    item.put("url", "https://www.youtube.com/playlist?list=" + pid);
+                    pls.put(item);
+                }
+            }
+        } catch (Exception ignored) {}
+        java.util.Iterator<String> keys = jo.keys();
+        while (keys.hasNext()) {
+            ytWalkSearch(jo.opt(keys.next()), vids, pls, seenV, seenP);
+        }
+    }
+
+    private static void ytWalkPlaylist(Object node, String playlistId,
+                                       org.json.JSONArray vids, java.util.HashSet<String> seen) {
+        if (node == null || vids.length() >= 100) return;
+        if (node instanceof org.json.JSONArray) {
+            org.json.JSONArray arr = (org.json.JSONArray) node;
+            for (int i = 0; i < arr.length(); i++) ytWalkPlaylist(arr.opt(i), playlistId, vids, seen);
+            return;
+        }
+        if (!(node instanceof org.json.JSONObject)) return;
+        org.json.JSONObject jo = (org.json.JSONObject) node;
+        try {
+            org.json.JSONObject lm = jo.optJSONObject("lockupViewModel");
+            if (lm != null) {
+                String vid = lm.optString("contentId", "");
+                String ct = lm.optString("contentType", "");
+                if (vid.length() == 11 && (ct.isEmpty() || "LOCKUP_CONTENT_TYPE_VIDEO".equals(ct)) && seen.add(vid)) {
+                    org.json.JSONObject metaVM = lm.optJSONObject("metadata") != null
+                        ? lm.optJSONObject("metadata").optJSONObject("lockupMetadataViewModel") : null;
+                    String title = metaVM != null ? ytExtractText(metaVM.opt("title")) : "Video";
+                    String channel = "YouTube";
+                    String views = "";
+                    if (metaVM != null && metaVM.optJSONObject("metadata") != null) {
+                        org.json.JSONObject cm = metaVM.optJSONObject("metadata").optJSONObject("contentMetadataViewModel");
+                        org.json.JSONArray rows = cm != null ? cm.optJSONArray("metadataRows") : null;
+                        if (rows != null && rows.length() > 0) {
+                            org.json.JSONArray p0 = rows.optJSONObject(0).optJSONArray("metadataParts");
+                            if (p0 != null && p0.length() > 0) {
+                                String c = ytExtractText(p0.optJSONObject(0).opt("text"));
+                                if (!c.isEmpty()) channel = c;
+                            }
+                            if (rows.length() > 1) {
+                                org.json.JSONArray p1 = rows.optJSONObject(1).optJSONArray("metadataParts");
+                                if (p1 != null && p1.length() > 0) views = ytExtractText(p1.optJSONObject(0).opt("text"));
+                            }
+                        }
+                    }
+                    String duration = "";
+                    org.json.JSONObject ci = lm.optJSONObject("contentImage");
+                    org.json.JSONObject tvm = ci != null ? ci.optJSONObject("thumbnailViewModel") : null;
+                    org.json.JSONArray ovs = tvm != null ? tvm.optJSONArray("overlays") : null;
+                    if (ovs != null) {
+                        for (int i = 0; i < ovs.length(); i++) {
+                            org.json.JSONObject btm = ovs.optJSONObject(i).optJSONObject("thumbnailBottomOverlayViewModel");
+                            org.json.JSONArray bs = btm != null ? btm.optJSONArray("badges") : null;
+                            if (bs != null && bs.length() > 0) {
+                                org.json.JSONObject b = bs.optJSONObject(0).optJSONObject("thumbnailBadgeViewModel");
+                                if (b != null && !b.optString("text", "").isEmpty()) { duration = b.optString("text"); break; }
+                            }
+                        }
+                    }
+                    org.json.JSONObject item = new org.json.JSONObject();
+                    item.put("type", "video");
+                    item.put("videoId", vid);
+                    item.put("title", title.isEmpty() ? "Video" : title);
+                    item.put("channel", channel);
+                    item.put("duration", duration);
+                    item.put("views", views);
+                    item.put("thumbnail", "https://i.ytimg.com/vi/" + vid + "/hqdefault.jpg");
+                    item.put("url", "https://www.youtube.com/watch?v=" + vid + "&list=" + playlistId);
+                    vids.put(item);
+                    return;
+                }
+            }
+            org.json.JSONObject pv = jo.optJSONObject("playlistVideoRenderer");
+            if (pv == null) pv = jo.optJSONObject("playlistPanelVideoRenderer");
+            if (pv != null) {
+                String vid = pv.optString("videoId", "");
+                if (vid.length() == 11 && seen.add(vid)) {
+                    org.json.JSONObject item = new org.json.JSONObject();
+                    item.put("type", "video");
+                    item.put("videoId", vid);
+                    String pvt = ytExtractText(pv.opt("title"));
+                    String pvc = ytExtractText(pv.opt("shortBylineText"));
+                    item.put("title", pvt.isEmpty() ? "Video" : pvt);
+                    item.put("channel", pvc.isEmpty() ? "YouTube" : pvc);
+                    item.put("duration", ytExtractText(pv.opt("lengthText")));
+                    item.put("views", "");
+                    item.put("thumbnail", "https://i.ytimg.com/vi/" + vid + "/hqdefault.jpg");
+                    item.put("url", "https://www.youtube.com/watch?v=" + vid + "&list=" + playlistId);
+                    vids.put(item);
+                    return;
+                }
+            }
+        } catch (Exception ignored) {}
+        java.util.Iterator<String> keys = jo.keys();
+        while (keys.hasNext()) {
+            ytWalkPlaylist(jo.opt(keys.next()), playlistId, vids, seen);
+        }
     }
 
     private static String hex(int color) {

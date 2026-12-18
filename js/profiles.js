@@ -158,12 +158,12 @@ function showProfileEditView(profileId = null) {
     if (profileId) {
         const profiles = getProfiles();
         const profile  = profiles.find(p => p.id === profileId);
-        if (titleEl)      titleEl.textContent = 'Profil bearbeiten';
+        if (titleEl)      titleEl.textContent = typeof t === 'function' ? t('prof_edit_title') : 'Profil bearbeiten';
         if (nameInput)    nameInput.value      = profile ? profile.name : '';
         selectedAvatarIcon = profile ? (profile.avatar || 'fa-user') : 'fa-user';
         if (kidsCheckbox) kidsCheckbox.checked = !!(profile && profile.isKids);
     } else {
-        if (titleEl)      titleEl.textContent = 'Neues Profil erstellen';
+        if (titleEl)      titleEl.textContent = typeof t === 'function' ? t('prof_create_title') : 'Neues Profil erstellen';
         if (nameInput)    nameInput.value      = '';
         selectedAvatarIcon = 'fa-user';
         if (kidsCheckbox) kidsCheckbox.checked = false;
@@ -302,7 +302,7 @@ function renderProfileSettingsList() {
         list.appendChild(_createProfileCardElement(p, {
             activeId,
             profilesCount: profiles.length,
-            inactiveLabel: 'Tippen zum Aktivieren',
+            inactiveLabel: typeof t === 'function' ? t('prof_tap_activate') : 'Tippen zum Aktivieren',
             onEdit: () => { openProfileModal(); showProfileEditView(p.id); }
         }));
     });

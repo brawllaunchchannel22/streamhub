@@ -6,7 +6,7 @@
  * Filter-Blacklists sowie die App-Versionsnummer.
  */
 
-const APP_VERSION = '3.0.9';
+const APP_VERSION = '3.1.1';
 
 /** Endpunkt der öffentlichen MediathekViewWeb-Such-API */
 const API_URL = 'https://mediathekviewweb.de/api/query';

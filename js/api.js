@@ -47,6 +47,16 @@ async function loadDefaultContent() {
     try {
         console.log('[API] loadDefaultContent()');
         currentPage = 'home';
+        currentQuery = '';
+        currentCategory = '';
+        const sortBtns = document.getElementById('sortButtons');
+        const chipsRow = document.getElementById('searchChipsRow');
+        const srcTabs  = document.getElementById('searchSourceTabs');
+        const ytBox    = document.getElementById('ytIntegratedResults');
+        if (sortBtns) sortBtns.style.display = 'none';
+        if (chipsRow) chipsRow.style.display = 'none';
+        if (srcTabs)  srcTabs.style.display  = 'none';
+        if (ytBox)    ytBox.style.display    = 'none';
         if (typeof window !== 'undefined') window.dispatchEvent(new Event('streamhub:home'));
         const isKids = getActiveProfile().isKids;
         if (sectionTitle) {
@@ -218,8 +228,20 @@ async function performSearch(query) {
         hideSearchHistoryDropdown();
 
         if (recentlyWatched) recentlyWatched.style.display = 'none';
+        const homeLiveGrid = document.getElementById('homeLiveGrid');
+        const tabRec = document.getElementById('tabRecommendations');
+        const tabLive = document.getElementById('tabLive');
+        if (homeLiveGrid) homeLiveGrid.style.display = 'none';
+        if (videoGrid) videoGrid.style.display = 'grid';
+        if (tabRec) tabRec.classList.add('active');
+        if (tabLive) tabLive.classList.remove('active');
         if (searchInput) searchInput.value = query;
         if (sectionTitle) sectionTitle.innerHTML = `<i class="fas fa-search"></i> ${query}`;
+
+        // YouTube & Playlists sofort parallel mitdurchsuchen (nicht erst nach Mediathek warten!)
+        if (typeof _updateIntegratedYoutubeSearch === 'function') {
+            _updateIntegratedYoutubeSearch(query, { reset: true });
+        }
 
         showLoading(true);
 
@@ -254,8 +276,19 @@ async function performSearch(query) {
         const mc = document.querySelector('.main-content');
         if (mc) mc.scrollTop = 0;
 
-        if (currentResults.length === 0) showEmpty(true);
-        else displayResults();
+        if (currentResults.length === 0) {
+            showEmpty(true);
+            if (emptyState) {
+                emptyState.innerHTML = `
+                    <i class="fas fa-tv" style="font-size:1.6rem;opacity:0.65;"></i>
+                    <h3>Keine Mediathek-Treffer für „${query}“</h3>
+                    <p>YouTube-Videos &amp; Playlists werden direkt darunter angezeigt.</p>
+                `;
+            }
+            if (typeof _syncSearchSourceView === 'function') _syncSearchSourceView();
+        } else {
+            displayResults();
+        }
     } catch (error) {
         console.error('[API] Search error:', error);
         showEmpty(true);
@@ -520,10 +553,14 @@ function getTMDBBackdropURL(backdropPath, size = 'w1280') {
 
 // ── Trailer-Suche (TMDB / YouTube-Fallback) ───────────────────────────────────
 
-/** Ermittelt einen einbettbaren YouTube-Trailer über TMDB (oder gibt 'youtube_search' zurück) */
+/** Ermittelt einen einbettbaren YouTube-Trailer über TMDB (bevorzugt Sprache & offizielle Quelle) */
 async function fetchTrailerUrl(title, channel) {
     TMDB_API_KEY = localStorage.getItem('tmdbApiKey') || TMDB_API_KEY || '';
     if (!TMDB_API_KEY || TMDB_API_KEY === 'YOUR_API_KEY_HERE') return 'youtube_search';
+
+    const localeMap = { de: 'de-DE', en: 'en-US', fr: 'fr-FR', es: 'es-ES', it: 'it-IT' };
+    const uiLang = typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : 'de';
+    const tmdbLang = localeMap[uiLang] || 'de-DE';
 
     try {
         const cleanTitle = _cleanTitleForTmdb(title);
@@ -540,13 +577,13 @@ async function fetchTrailerUrl(title, channel) {
         let id = null;
         let isTV = true;
 
-        let res = await fetch(`${TMDB_BASE_URL}/search/tv?api_key=${TMDB_API_KEY}&language=de-DE&query=${encodeURIComponent(cleanTitle)}`);
+        let res = await fetch(`${TMDB_BASE_URL}/search/tv?api_key=${TMDB_API_KEY}&language=${tmdbLang}&query=${encodeURIComponent(cleanTitle)}`);
         let data = await res.json();
         const tvMatch = _bestMatch(data.results, 'name');
         if (tvMatch) id = tvMatch.id;
 
         if (!id) {
-            res = await fetch(`${TMDB_BASE_URL}/search/movie?api_key=${TMDB_API_KEY}&language=de-DE&query=${encodeURIComponent(cleanTitle)}`);
+            res = await fetch(`${TMDB_BASE_URL}/search/movie?api_key=${TMDB_API_KEY}&language=${tmdbLang}&query=${encodeURIComponent(cleanTitle)}`);
             data = await res.json();
             const movieMatch = _bestMatch(data.results, 'title');
             if (movieMatch) { id = movieMatch.id; isTV = false; }
@@ -555,20 +592,33 @@ async function fetchTrailerUrl(title, channel) {
         if (!id) return 'youtube_search';
 
         const typeStr = isTV ? 'tv' : 'movie';
-        res = await fetch(`${TMDB_BASE_URL}/${typeStr}/${id}/videos?api_key=${TMDB_API_KEY}&language=de-DE`);
-        data = await res.json();
-        let videos = data.results || [];
+        const pickBest = (list) => {
+            const yt = (list || []).filter(v => v.site === 'YouTube' && v.key && !/shorts/i.test(v.name || ''));
+            return (
+                yt.find(v => v.type === 'Trailer' && v.official) ||
+                yt.find(v => v.type === 'Trailer') ||
+                yt.find(v => v.type === 'Teaser' && v.official) ||
+                yt.find(v => v.type === 'Teaser') ||
+                null
+            );
+        };
 
-        if (videos.length === 0) {
+        // 1) Active UI language
+        res = await fetch(`${TMDB_BASE_URL}/${typeStr}/${id}/videos?api_key=${TMDB_API_KEY}&language=${tmdbLang}`);
+        data = await res.json();
+        let youtubeTrailer = pickBest(data.results);
+
+        // 2) Fallback: English official trailer, then any language
+        if (!youtubeTrailer && tmdbLang !== 'en-US') {
+            res = await fetch(`${TMDB_BASE_URL}/${typeStr}/${id}/videos?api_key=${TMDB_API_KEY}&language=en-US`);
+            data = await res.json();
+            youtubeTrailer = pickBest(data.results);
+        }
+        if (!youtubeTrailer) {
             res = await fetch(`${TMDB_BASE_URL}/${typeStr}/${id}/videos?api_key=${TMDB_API_KEY}`);
             data = await res.json();
-            videos = data.results || [];
+            youtubeTrailer = pickBest(data.results);
         }
-
-        const youtubeTrailer =
-            videos.find(v => v.site === 'YouTube' && v.type === 'Trailer' && v.official) ||
-            videos.find(v => v.site === 'YouTube' && v.type === 'Trailer') ||
-            videos.find(v => v.site === 'YouTube' && v.type === 'Teaser');
 
         return youtubeTrailer
             ? `https://www.youtube-nocookie.com/embed/${youtubeTrailer.key}?autoplay=1`
@@ -690,8 +740,8 @@ if (typeof window !== 'undefined') window.getBerlinDateStr = getBerlinDateStr;
 
 /** Gibt ein lesbares Tageslabel ("Heute", "Morgen", "Mo, 30.11.") in Europe/Berlin zurück */
 function getBerlinDayLabel(offsetDays = 0) {
-    if (offsetDays === 0) return 'Heute';
-    if (offsetDays === 1) return 'Morgen';
+    if (offsetDays === 0) return typeof t === 'function' ? t('date_today') : 'Heute';
+    if (offsetDays === 1) return typeof t === 'function' ? t('epg_tomorrow') : 'Morgen';
     const d = new Date(Date.now() + offsetDays * 86400000);
     try {
         return new Intl.DateTimeFormat('de-DE', {
@@ -752,7 +802,7 @@ async function _fetchJsonEpg(url, extraHeaders = {}) {
             }, 10000);
             window._nativeFetchPending[reqId] = (json) => { clearTimeout(timer); resolve(json); };
             try {
-                window.AndroidNativeTheme.fetchUrl(reqId, url, 'StreamHub/3.0.9');
+                window.AndroidNativeTheme.fetchUrl(reqId, url, 'StreamHub/3.1.1');
             } catch { clearTimeout(timer); resolve(null); }
         });
     }
@@ -1068,7 +1118,7 @@ async function checkForUpdate() {
         if (!res.ok) throw new Error('GitHub API: ' + res.status);
         const data = await res.json();
         const latestTag = (data.tag_name || '').replace(/^v/, '');
-        const currentVer = (typeof APP_VERSION !== 'undefined') ? APP_VERSION : '3.0.9';
+        const currentVer = (typeof APP_VERSION !== 'undefined') ? APP_VERSION : '3.1.1';
         const curVerEl = document.getElementById('updateCurrentVersion');
         if (curVerEl) curVerEl.textContent = currentVer;
         const isNewer = latestTag && latestTag !== currentVer &&
@@ -1133,13 +1183,14 @@ function _epgRemainingText(endMs) {
     const diffMs = Number(endMs) - Date.now();
     if (diffMs <= 0) return '';
     const mins = Math.ceil(diffMs / 60000);
-    if (mins <= 1) return 'Noch < 1 Min.';
+    const remPrefix = typeof t === 'function' ? t('epg_remaining') : 'Noch';
+    if (mins <= 1) return `${remPrefix} < 1 Min.`;
     if (mins >= 60) {
         const h = Math.floor(mins / 60);
         const m = mins % 60;
-        return m > 0 ? `Noch ${h} Std. ${m} Min.` : `Noch ${h} Std.`;
+        return m > 0 ? `${remPrefix} ${h}h ${m}m` : `${remPrefix} ${h}h`;
     }
-    return `Noch ${mins} Min.`;
+    return `${remPrefix} ${mins} Min.`;
 }
 
 /** Fortschritt in % (0-100) der aktuellen Sendung */
@@ -1209,11 +1260,12 @@ function _applyEpgToGrid(grid) {
             const infoParent = card.querySelector('.live-channel-info');
             if (infoParent) infoParent.appendChild(infoEl);
         }
+        const nextLbl = typeof t === 'function' ? t('epg_next') : 'Danach';
         infoEl.innerHTML =
             `<div class="epg-now-title">${_epgEsc(epg.nowTitle)}</div>` +
             (timeRange ? `<div class="epg-time-range"><i class="fas fa-circle" style="font-size:0.45rem;color:#22c55e;vertical-align:middle;margin-right:4px;"></i>${timeRange}${remText ? ` <span class="epg-remaining">(${remText})</span>` : ''}</div>` : '') +
             progressHtml +
-            (epg.nextTitle ? `<div class="epg-next-label"><i class="fas fa-arrow-right" style="font-size:0.65rem;opacity:0.5;margin-right:3px;"></i>Danach: ${_epgEsc(epg.nextTitle)}${epg.nextStart ? ' (' + _epgFormatTime(epg.nextStart) + ')' : ''}</div>` : '');
+            (epg.nextTitle ? `<div class="epg-next-label"><i class="fas fa-arrow-right" style="font-size:0.65rem;opacity:0.5;margin-right:3px;"></i>${nextLbl}: ${_epgEsc(epg.nextTitle)}${epg.nextStart ? ' (' + _epgFormatTime(epg.nextStart) + ')' : ''}</div>` : '');
     });
 }
 
@@ -1235,12 +1287,13 @@ function updateLiveCardsWithEPG() {
                 const progressHtml = pct !== null
                     ? `<div class="live-epg-progress"><div class="live-epg-progress-bar" style="width:${pct}%"></div></div>`
                     : '';
+                const nextLbl = typeof t === 'function' ? t('epg_next') : 'Danach';
                 epgEl.innerHTML =
                     `<strong>${_epgEsc(epg.nowTitle)}</strong>${timeRange ? ` <span style="opacity:0.8;">(${timeRange}${remText ? ' · ' + remText : ''})</span>` : ''}` +
                     progressHtml +
-                    (epg.nextTitle ? `<span style="font-size:0.74rem;opacity:0.75;">Danach: ${_epgEsc(epg.nextTitle)}${epg.nextStart ? ' (' + _epgFormatTime(epg.nextStart) + ')' : ''}</span>` : '');
+                    (epg.nextTitle ? `<span style="font-size:0.74rem;opacity:0.75;">${nextLbl}: ${_epgEsc(epg.nextTitle)}${epg.nextStart ? ' (' + _epgFormatTime(epg.nextStart) + ')' : ''}</span>` : '');
             } else {
-                epgEl.textContent = chName && chName.startsWith('DW ') ? 'Live-Stream (kein EPG verfügbar)' : 'Kein EPG verfügbar';
+                epgEl.textContent = typeof t === 'function' ? t('epg_none') : 'Kein EPG verfügbar';
             }
         });
     }

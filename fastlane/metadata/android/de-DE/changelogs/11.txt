@@ -1,0 +1,6 @@
+- YouTube- & Playlist-Suche in die normale Suche integriert (inkl. InnerTube-Fix für Android)
+- Automatische Staffel-/Folgen-Sortierung, Staffel-Filter, S/F-Badges & gekürzte Klartext-Titel in Playlists
+- Aufgeräumtes Explore- & Player-UI optimiert für PC, iOS und Android (inkl. Fokus-Modus)
+- Download-Warteschlange (max. 3 gleichzeitig) & Mehrfachauswahl per Rechtsklick/Gedrückthalten (Google-Photos-Stil)
+- Verbesserte Trailer-Suche (Sprache, offiziell, 16:9), keine ARD-Live-Untertitel, Miniplayer- & Ladekreis-Fix
+- Bessere Linux/Snap-Performance, Suchverlauf-Fix auf Mobile, vollständige Übersetzungen (DE/EN/FR/ES/IT)

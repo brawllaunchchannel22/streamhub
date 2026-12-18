@@ -117,6 +117,7 @@ function syncCustomSelect(selectEl) {
     `;
 
     const trigger = wrapper.querySelector('.cust-select-trigger');
+    trigger._cssBound = true;
     const toggleOpen = () => {
         document.querySelectorAll('.cust-select.open').forEach(other => {
             if (other !== wrapper) other.classList.remove('open');
@@ -130,6 +131,7 @@ function syncCustomSelect(selectEl) {
     }
 
     wrapper.querySelectorAll('.cust-opt').forEach(opt => {
+        opt._cssBound = true;
         const chooseOpt = () => {
             selectEl.value = opt.dataset.value;
             selectEl.dispatchEvent(new Event('change', { bubbles: true }));
@@ -186,8 +188,13 @@ function initGridZoom() {
     const grid = document.getElementById('videoGrid');
     if (grid) grid.style.gridTemplateColumns = `repeat(auto-fill, minmax(${px}px, 1fr))`;
 
+    const isVideoOverlayActive = () => {
+        const vm = document.getElementById('videoModal');
+        return Boolean((vm && vm.classList.contains('active') && !vm.classList.contains('modal-minimized')) || document.fullscreenElement);
+    };
+
     document.addEventListener('wheel', (e) => {
-        if (!e.ctrlKey) return;
+        if (!e.ctrlKey || isVideoOverlayActive()) return;
         e.preventDefault();
         applyGridSize(e.deltaY < 0 ? _gridSizeIdx + 1 : _gridSizeIdx - 1);
     }, { passive: false });
@@ -195,12 +202,14 @@ function initGridZoom() {
     let _pDist = null;
     let _pIdx  = _gridSizeIdx;
     document.addEventListener('touchstart', (e) => {
+        if (isVideoOverlayActive()) { _pDist = null; return; }
         if (e.touches.length === 2) {
             _pDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
             _pIdx  = _gridSizeIdx;
         }
     }, { passive: true });
     document.addEventListener('touchmove', (e) => {
+        if (isVideoOverlayActive()) { _pDist = null; return; }
         if (e.touches.length !== 2 || _pDist === null) return;
         const d     = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
         const steps = Math.round((d / _pDist - 1) / 0.2);

@@ -1,0 +1,6 @@
+- Integrated YouTube & playlist search into regular search (with InnerTube fix on Android)
+- Automatic season/episode sorting, season filter pills, S/E badges & cleaner episode titles in playlists
+- Redesigned Explore & player UI optimized for PC, iOS, and Android (with focus mode)
+- Download queue (max 3 concurrent) & Google Photos-style multi-select via right-click/long-press
+- Improved trailer search (language, official, 16:9), ARD Live auto-subtitles off, miniplayer & spinner fixes
+- Better Linux/Snap performance, mobile search history fix, complete translations (DE/EN/FR/ES/IT)

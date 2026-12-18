@@ -138,9 +138,12 @@ function formatDate(date) {
     const diffMs = Math.max(0, now.getTime() - date.getTime());
     const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
 
-    if (diffDays === 0) return 'Heute';
-    if (diffDays === 1) return 'Gestern';
-    if (diffDays < 7) return `Vor ${diffDays} Tagen`;
+    if (diffDays === 0) return typeof t === 'function' ? t('date_today') : 'Heute';
+    if (diffDays === 1) return typeof t === 'function' ? t('date_yesterday') : 'Gestern';
+    if (diffDays < 7) {
+        const tmpl = typeof t === 'function' ? t('date_days_ago') : 'Vor {n} Tagen';
+        return tmpl.replace('{n}', diffDays);
+    }
     return date.toLocaleDateString('de-DE');
 }
 

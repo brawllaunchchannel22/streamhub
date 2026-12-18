@@ -363,7 +363,8 @@ function createPlaylist(title) {
     const newPl = { id: 'pl_' + Date.now(), title: title.trim(), createdAt: Date.now(), items: [] };
     playlists.push(newPl);
     savePlaylists(playlists);
-    showNotification(`Playlist „${newPl.title}“ erstellt`, 'success');
+    const msg = typeof t === 'function' ? t('pl_created').replace('{title}', newPl.title) : `Playlist „${newPl.title}“ erstellt`;
+    showNotification(msg, 'success');
     setTimeout(() => {
         if (currentPage === 'playlists' && typeof loadPlaylistsPage === 'function') loadPlaylistsPage();
     }, 0);

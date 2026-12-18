@@ -1,0 +1,4 @@
+- StreamHub Wrapped 2026 im neuen Holo-Story-Design mit Musik & PNG-Poster-Export
+- Video-Player Zoom (inkl. Vollbild/Querformat-Fix & Ausfüllen-Modus)
+- Android: Internes Audio-Recording (z. B. XRecorder) aktiviert
+- Komplett mehrsprachiges UI (DE, EN, FR, ES, IT) & responsives Layout

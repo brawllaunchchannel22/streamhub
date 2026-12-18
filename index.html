@@ -557,6 +557,104 @@
             </div>
         </section>
 
+        <!-- YouTube / NewPipe / Browser Page -->
+        <section id="explorePage" class="content-section" style="display: none;">
+            <div class="section-header">
+                <h2><i class="fas fa-globe"></i> YouTube / NewPipe / Browser</h2>
+                <div class="explore-tabs">
+                    <button class="explore-tab active" data-explore-tab="youtube"><i class="fab fa-youtube"></i> YouTube</button>
+                    <button class="explore-tab" data-explore-tab="newpipe"><i class="fas fa-shield-alt"></i> NewPipe / Piped</button>
+                    <button class="explore-tab" data-explore-tab="browser"><i class="fas fa-compass"></i> Browser</button>
+                </div>
+            </div>
+
+            <!-- YouTube Tab -->
+            <div id="exploreYoutubePanel" class="explore-panel">
+                <div class="explore-search-bar">
+                    <input type="text" id="ytSearchInput" class="setting-input" placeholder="YouTube suchen oder Video-Link einfügen…">
+                    <button id="ytSearchBtn" class="btn-primary explore-search-submit" aria-label="Suchen"><i class="fas fa-search"></i> <span class="explore-btn-label">Suchen</span></button>
+                </div>
+                <div class="explore-chips explore-chips-scroll">
+                    <button class="explore-chip" data-yt-q="Tagesschau">Tagesschau</button>
+                    <button class="explore-chip" data-yt-q="ARTE Doku Deutsch">ARTE Doku</button>
+                    <button class="explore-chip" data-yt-q="Terra X Doku">Terra X</button>
+                    <button class="explore-chip" data-yt-q="Simplicissimus">Simplicissimus</button>
+                    <button class="explore-chip" data-yt-q="LoFi Hip Hop Radio">LoFi Radio</button>
+                </div>
+                <div id="ytHistoryChips" class="explore-chips explore-chips-scroll" style="display:none;margin-top:-0.45rem;"></div>
+                <div id="ytEmbedBox" class="explore-embed-box" style="display:none;">
+                    <div class="explore-embed-header">
+                        <button id="ytEmbedBackBtn" class="explore-icon-btn" title="Zurück" aria-label="Zurück"><i class="fas fa-arrow-left"></i></button>
+                        <span id="ytEmbedTitle" class="explore-embed-title">YouTube Player</span>
+                        <div class="explore-embed-actions">
+                            <button id="ytOpenNewpipeBtn" class="explore-icon-btn" title="In NewPipe / Extern öffnen" aria-label="In NewPipe / Extern öffnen"><i class="fas fa-external-link-alt"></i></button>
+                            <button id="ytCloseEmbedBtn" class="explore-icon-btn" title="Schließen" aria-label="Schließen"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                    <div id="ytPlayerHost" class="yt-player-host"></div>
+                </div>
+                <div id="ytPlaylistsSection" style="display:none;margin-bottom:1.5rem;">
+                    <h3 class="explore-sub-heading"><i class="fas fa-list-ul"></i> Playlists</h3>
+                    <div id="ytPlaylistsGrid" class="video-grid"></div>
+                </div>
+                <div id="ytVideosSection" style="display:none;">
+                    <div id="ytPlaylistHeader" class="yt-playlist-header" style="display:none;">
+                        <button id="ytPlaylistBackBtn" class="btn-secondary btn-sm"><i class="fas fa-arrow-left"></i> Zurück zu Ergebnissen</button>
+                        <span id="ytPlaylistTitle" class="yt-playlist-title"></span>
+                    </div>
+                    <div id="ytPlaylistControls" class="yt-playlist-controls" style="display:none;"></div>
+                    <h3 id="ytVideosHeading" class="explore-sub-heading"><i class="fas fa-play-circle"></i> Videos</h3>
+                    <div id="ytResultsGrid" class="video-grid"></div>
+                </div>
+                <div id="ytEmptyState" class="empty-state" style="display:none;">
+                    <i class="fab fa-youtube"></i>
+                    <h3>YouTube durchsuchen</h3>
+                    <p>Gib einen Suchbegriff oder einen YouTube-Link ein — Videos &amp; Playlists werden übersichtlich angezeigt</p>
+                </div>
+            </div>
+
+            <!-- NewPipe / Piped Tab -->
+            <div id="exploreNewpipePanel" class="explore-panel" style="display:none;">
+                <div class="explore-search-bar">
+                    <input type="text" id="npSearchInput" class="setting-input" placeholder="NewPipe / Piped Suche oder YouTube-URL…">
+                    <button id="npSearchBtn" class="btn-primary"><i class="fas fa-search"></i> Suchen</button>
+                    <button id="npOpenAppBtn" class="btn-secondary" title="Link direkt in NewPipe-App öffnen"><i class="fas fa-external-link-alt"></i> In NewPipe</button>
+                </div>
+                <div class="explore-info-banner">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>Werbefreies Streaming über Piped/Invidious oder direktes Öffnen in der NewPipe-App.</span>
+                </div>
+                <div id="npResultsGrid" class="video-grid"></div>
+            </div>
+
+            <!-- Browser Tab -->
+            <div id="exploreBrowserPanel" class="explore-panel" style="display:none;">
+                <div class="explore-browser-toolbar">
+                    <button id="browserBackBtn" class="btn-secondary btn-sm" title="Zurück"><i class="fas fa-arrow-left"></i></button>
+                    <button id="browserFwdBtn" class="btn-secondary btn-sm" title="Vor"><i class="fas fa-arrow-right"></i></button>
+                    <button id="browserReloadBtn" class="btn-secondary btn-sm" title="Neu laden"><i class="fas fa-redo"></i></button>
+                    <div class="browser-url-wrap">
+                        <input type="text" id="browserUrlInput" class="setting-input" value="https://www.duckduckgo.com" placeholder="URL oder Suchbegriff eingeben…" autocomplete="off">
+                        <div id="browserHistoryDropdown" class="search-history-dropdown browser-history-dropdown"></div>
+                    </div>
+                    <button id="browserGoBtn" class="btn-primary btn-sm"><i class="fas fa-arrow-right"></i> Los</button>
+                    <button id="browserHistoryBtn" class="btn-secondary btn-sm" title="Browser-Verlauf"><i class="fas fa-history"></i> Verlauf</button>
+                    <button id="browserExtBtn" class="btn-secondary btn-sm" title="Im System-Browser öffnen"><i class="fas fa-external-link-alt"></i></button>
+                </div>
+                <div class="explore-chips">
+                    <button class="explore-chip" data-browser-url="https://www.duckduckgo.com">DuckDuckGo</button>
+                    <button class="explore-chip" data-browser-url="https://www.youtube.com">YouTube</button>
+                    <button class="explore-chip" data-browser-url="https://piped.video">Piped</button>
+                    <button class="explore-chip" data-browser-url="https://www.ardmediathek.de">ARD Mediathek</button>
+                    <button class="explore-chip" data-browser-url="https://www.zdf.de">ZDF</button>
+                    <button class="explore-chip" data-browser-url="https://de.wikipedia.org">Wikipedia</button>
+                </div>
+                <div id="browserHistoryChips" class="explore-chips" style="display:none;margin-top:-0.5rem;"></div>
+                <div id="browserHistoryPanel" class="browser-history-panel" style="display:none;"></div>
+                <div id="browserViewport" class="explore-browser-viewport"></div>
+            </div>
+        </section>
+
         <!-- Settings Page -->
         <section id="settingsPage" class="content-section" style="display: none;">
             <div class="section-header">
@@ -695,7 +793,7 @@
                 <div class="settings-section" id="updateSection">
                     <h3><i class="fas fa-sync-alt" style="color:var(--primary-color,#6366f1);margin-right:.5rem;"></i>Updates</h3>
                     <div class="setting-item">
-                        <p class="setting-description" id="updateStatusText">Version <strong id="updateCurrentVersion">3.0.9</strong> ist installiert.</p>
+                        <p class="setting-description" id="updateStatusText">Version <strong id="updateCurrentVersion">3.1.1</strong> ist installiert.</p>
                         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;">
                             <button id="checkUpdateBtn" class="btn-secondary"><i class="fas fa-sync-alt"></i> Nach Updates suchen</button>
                             <span id="updateSpinner" style="display:none"><i class="fas fa-spinner fa-spin"></i></span>
@@ -712,7 +810,7 @@
                     <div class="about-app-header">
                         <div class="about-app-title">
                             <strong>StreamHub</strong>
-                            <span class="version-badge" data-app-version>v3.0.9</span>
+                            <span class="version-badge" data-app-version>v3.1.1</span>
                             <span id="settingsPlatformBadge" class="platform-badge">Desktop / Android</span>
                         </div>
                         <p class="setting-description">Freie Open-Source-Mediathek-App (MIT-Lizenz) &mdash; ohne Werbung, Tracker oder externe CDNs.</p>
@@ -751,6 +849,13 @@
             </div>
             <!-- Search history chips (shown while searching) -->
             <div id="searchChipsRow" class="search-chips-row" style="display:none;"></div>
+            <!-- Search Source Tabs (shown when searching: Mediathek + YouTube + Playlists) -->
+            <div id="searchSourceTabs" class="search-source-tabs" style="display:none;">
+                <button class="source-tab active" data-source="all">Alle</button>
+                <button class="source-tab" data-source="mediathek">Mediathek <span id="srcCountMediathek" class="src-count">0</span></button>
+                <button class="source-tab" data-source="youtube"><i class="fab fa-youtube" style="color:#ef4444;"></i> YouTube <span id="srcCountYt" class="src-count">…</span></button>
+                <button class="source-tab" data-source="playlists"><i class="fas fa-list-ul"></i> Playlists <span id="srcCountPl" class="src-count">…</span></button>
+            </div>
             
             <div id="loadingState" class="loading-state">
                 <div class="spinner"></div>
@@ -761,6 +866,15 @@
                 <i class="fas fa-search"></i>
                 <h3>Keine Ergebnisse gefunden</h3>
                 <p>Versuche andere Suchbegriffe oder Filter</p>
+            </div>
+
+            <!-- Integrierte YouTube-Ergebnisse bei normaler Suche (direkt sichtbar!) -->
+            <div id="ytIntegratedResults" class="yt-integrated-section" style="display:none;">
+                <div class="yt-integrated-header">
+                    <h3><i class="fab fa-youtube" style="color:#ef4444;"></i> <span id="ytIntegratedHeading">YouTube &amp; Playlists</span></h3>
+                    <button id="ytIntegratedMoreBtn" class="btn-secondary btn-sm">Auf YouTube-Seite öffnen</button>
+                </div>
+                <div id="ytIntegratedGrid" class="video-grid"></div>
             </div>
             
             <div class="video-grid" id="videoGrid"></div>
@@ -781,7 +895,7 @@
     <footer class="footer">
         <div class="footer-content">
             <div class="footer-section">
-                <h4>StreamHub <span class="version-badge" data-app-version>v3.0.9</span></h4>
+                <h4>StreamHub <span class="version-badge" data-app-version>v3.1.1</span></h4>
                 <p>Deine zentrale Plattform für deutsche öffentlich-rechtliche Inhalte.</p>
             </div>
             <div class="footer-section">
@@ -805,7 +919,7 @@
             </div>
         </div>
         <div class="footer-bottom">
-            <p>StreamHub <span data-app-version>v3.0.6</span> &bull; Freies Open-Source-Projekt (MIT-Lizenz). Alle Medieninhalte und Marken gehören den jeweiligen Rundfunkanstalten.</p>
+            <p>StreamHub <span data-app-version>v3.1.1</span> &bull; Freies Open-Source-Projekt (MIT-Lizenz). Alle Medieninhalte und Marken gehören den jeweiligen Rundfunkanstalten.</p>
         </div>
     </footer>
 
@@ -910,15 +1024,17 @@
             </button>
             
             <div class="video-player-container">
-                <video id="videoPlayer" controls preload="auto" playsinline webkit-playsinline>
-                    <track id="subtitleTrack" kind="subtitles" srclang="de" label="Deutsch">
-                </video>
+                <div id="videoZoomWrapper" class="video-zoom-wrapper">
+                    <video id="videoPlayer" controls preload="auto" playsinline webkit-playsinline>
+                        <track id="subtitleTrack" kind="subtitles" srclang="de" label="Deutsch">
+                    </video>
+                </div>
                 <div id="videoBufferSpinner" class="video-buffer-spinner" aria-hidden="true" style="display:none;">
                     <div class="spinner"></div>
                 </div>
                 <div id="trailerPlayerContainer" style="display: none; position: absolute; top:0; left:0; width:100%; height:100%; z-index:10; background:#000;">
-                    <iframe id="trailerPlayer" src="" style="width:100%; height:100%; border:none;" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media" allowfullscreen></iframe>
-                    <button id="closeTrailerBtn" class="action-btn" style="position:absolute; top:10px; right:10px; z-index:11; background:rgba(0,0,0,0.8); border: 1px solid rgba(255,255,255,0.2);"><i class="fas fa-times"></i> Trailer schließen</button>
+                    <div id="trailerPlayerHost" style="width:100%; height:100%;"></div>
+                    <button id="closeTrailerBtn" class="action-btn" style="position:absolute; top:10px; right:10px; z-index:20; background:rgba(0,0,0,0.85); border: 1px solid rgba(255,255,255,0.25);"><i class="fas fa-times"></i> Trailer schließen</button>
                 </div>
                 <!-- Seek/volume overlays — popover="manual" allows rendering in the browser Top Layer over fullscreen video -->
                 <div id="_seekOverlay" popover="manual" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(0,0,0,0.85);color:#fff;font-size:1.6rem;font-weight:800;padding:14px 32px;border:none;border-radius:18px;pointer-events:none;z-index:99999;white-space:nowrap;letter-spacing:0.02em;box-shadow:0 4px 24px rgba(0,0,0,0.6);backdrop-filter:blur(8px);transition:opacity 0.25s ease;align-items:center;gap:10px;"></div>
@@ -931,7 +1047,10 @@
                 <button id="miniRestoreBtn" title="Erweitern" aria-label="Miniplayer erweitern">
                     <i class="fas fa-expand-alt"></i>
                 </button>
-                <!-- Landscape CSS-Fullscreen exit button (only visible in mobile landscape fullscreen) -->
+                <!-- Landscape CSS-Fullscreen exit & zoom buttons (only visible in mobile landscape fullscreen) -->
+                <button id="landscapeZoomBtn" class="landscape-zoom-btn" title="Video-Zoom" aria-label="Video-Zoom">
+                    <i class="fas fa-search-plus"></i>
+                </button>
                 <button id="landscapeExitFsBtn" class="landscape-exit-fs-btn" title="Vollbild verlassen" aria-label="Vollbild verlassen">
                     <i class="fas fa-compress"></i>
                 </button>
@@ -1002,13 +1121,14 @@
                     <button id="trailerBtn" class="action-btn" title="Trailer abspielen" tabindex="-1" style="display: none;">
                         <i class="fas fa-film"></i> Trailer
                     </button>
+                    <button id="miniplayerActionBtn" class="action-btn" title="In App minimieren (Miniplayer)" tabindex="-1">
+                        <i class="fas fa-compress-alt"></i> Miniplayer
+                    </button>
                     <button id="pipBtn" class="action-btn" title="Bild-in-Bild" tabindex="-1">
-                        <i class="fas fa-external-link-alt"></i> PiP
-                    </button>
-                    <button id="zoomBtn" class="action-btn" title="Video-Zoom (1.0× / Ausfüllen / 1.25× / 1.5× / 2.0×)" tabindex="-1">
-                        <i class="fas fa-search-plus"></i> <span id="zoomBtnLabel">Zoom</span>
-                    </button>
                         <i class="fas fa-window-restore"></i> PiP
+                    </button>
+                    <button id="zoomBtn" class="action-btn" title="Video-Zoom (1.25× / 1.5× / 2.0× / Ausfüllen / 1.0×)" tabindex="-1">
+                        <i class="fas fa-search-plus"></i> <span id="zoomBtnLabel">Zoom</span>
                     </button>
                     <button id="fullscreenBtn" class="action-btn" tabindex="-1">
                         <i class="fas fa-expand"></i> Vollbild
@@ -1065,6 +1185,9 @@
 
     <!-- StreamHub Wrapped Story Modal -->
     <div id="wrappedModal" class="wrapped-modal" style="display: none;" role="dialog" aria-modal="true" aria-label="StreamHub Wrapped">
+        <div class="wrapped-grain" aria-hidden="true"></div>
+        <div class="wrapped-holo-wave wrapped-holo-top" aria-hidden="true"></div>
+        <div class="wrapped-holo-wave wrapped-holo-bottom" aria-hidden="true"></div>
         <div class="wrapped-aurora wrapped-aurora-1" aria-hidden="true"></div>
         <div class="wrapped-aurora wrapped-aurora-2" aria-hidden="true"></div>
         <div class="wrapped-aurora wrapped-aurora-3" aria-hidden="true"></div>
@@ -1093,6 +1216,21 @@
         <button type="button" id="wrappedNextBtn" class="wrapped-nav-arrow wrapped-nav-next" aria-label="Nächste Folie">
             <i class="fas fa-chevron-right"></i>
         </button>
+        <div class="wrapped-eq" id="wrappedEq" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+    </div>
+
+    <!-- Batch Download Action Bar (only visible during Google Photos-style multi-select mode) -->
+    <div id="batchDock" class="batch-dock" style="display:none;">
+        <div id="batchDownloadBar" class="batch-download-bar" style="display:none;">
+            <span id="batchSelectCount" class="batch-select-count">0 ausgewählt</span>
+            <div class="batch-download-actions">
+                <button id="batchSelectAllBtn" class="btn-secondary btn-sm"><i class="fas fa-check-double"></i> Alle</button>
+                <button id="batchDownloadStartBtn" class="btn-primary btn-sm" disabled><i class="fas fa-download"></i> Herunterladen</button>
+                <button id="batchSelectCancelBtn" class="btn-secondary btn-sm"><i class="fas fa-times"></i></button>
+            </div>
+        </div>
     </div>
 
     <!-- Modularisierte App-Skripte (thematisch gegliedert) -->

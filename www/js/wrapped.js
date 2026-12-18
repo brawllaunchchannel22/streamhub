@@ -214,10 +214,16 @@ function computeWrappedData(year = new Date().getFullYear()) {
         playlistsCount: playlists.length,
         abosCount: abos.length,
         searchCount: searches.length,
+        topSearch: searches[0] || null,
+        topVideos: recent.slice(0, 4).map(v => ({ title: v.title || '', channel: v.channel || '' })),
         uniqueChannelsCount: Object.keys(channels).length
     };
 
-    data.persona = WRAPPED_PERSONAS.find(p => p.test(data)) || WRAPPED_PERSONAS[WRAPPED_PERSONAS.length - 1];
+    const rawPersona = WRAPPED_PERSONAS.find(p => p.test(data)) || WRAPPED_PERSONAS[WRAPPED_PERSONAS.length - 1];
+    const pTrans = _WRAPPED_I18N[_wLang()]?.personas?.[rawPersona.id];
+    data.persona = pTrans
+        ? { ...rawPersona, title: pTrans[0], desc: pTrans[1] }
+        : rawPersona;
     return data;
 }
 
@@ -429,143 +435,304 @@ let _wrappedState = {
 
 const WRAPPED_SLIDE_DURATION = 6500;
 
+function _wLang() {
+    return typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : 'de';
+}
+
+const _WRAPPED_I18N = {
+    de: {
+        ready: 'Mach dich bereit,', introSub: 'Dein persönlicher Jahresrückblick ist da. Bereit für deine Highlights?',
+        swipeHint: 'Wische nach oben oder tippe für weiter', videos: 'Videos', channels: 'Sender',
+        watchTimeKicker: 'DEINE SEHZEIT', streamedText: 'hast du auf StreamHub gestreamt',
+        noVideosTitle: 'Noch keine Videos im Verlauf', noVideosSub: 'Starte dein erstes Video in den Mediatheken, dann füllt sich hier dein Rückblick!',
+        topChannelKicker: 'DEIN TOP-SENDER', topChannelBadge: '#1 SENDER', noTopChannel: 'Noch kein Top-Sender',
+        noTopChannelSub: 'Sobald du Sendungen anschaust, küren wir hier deinen Lieblingssender.',
+        topTopicsKicker: 'DEINE TOP-THEMEN', topTopicsHeading: 'Das hat dich am meisten gefesselt',
+        topShowsKicker: 'DEINE HIGHLIGHTS', topShowsHeading: 'Diese Sendungen liefen bei dir',
+        topSearchLbl: 'Top-Suchbegriff:',
+        noTopicsHeading: 'Themenvielfalt wartet', noTopicsSub: 'Entdecke Dokus, Filme, Nachrichten und Serien — deine Favoriten erscheinen hier.',
+        rhythmKicker: 'DEIN RHYTHMUS & REKORDE', rhythmHeading: 'Wann & wie du streamst',
+        streakLbl: 'Längster Streak', peakTimeLbl: 'Lieblingszeit', peakDayLbl: 'Top-Wochentag', collectionLbl: 'Sammlung',
+        longestVidLbl: 'Längstes Video:', personaKicker: 'DEINE STREAMER-PERSÖNLICHKEIT',
+        finalKicker: 'DEIN WRAPPED FAZIT', saveImg: 'Als Bild speichern', share: 'Teilen', replay: 'Nochmal',
+        days: 'Tage', day: 'Tag', watchlist: 'Merkliste', abos: 'Abos', hours: 'Std.', mins: 'Min.',
+        personas: {
+            night_owl: ['Die Nachteule', 'Wenn andere längst schlafen, läuft bei dir erst das richtige Programm.'],
+            knowledge_explorer: ['Der Wissens-Entdecker', 'Dokus, Reportagen & spannende Fakten — du willst immer tiefer eintauchen.'],
+            binge_director: ['Der Binge-Regisseur', 'Großes Kino und fesselnde Serien sind genau dein Ding.'],
+            news_pro: ['Der Info-Profi', 'Immer top informiert — an dir geht keine Schlagzeile vorbei.'],
+            marathon_runner: ['Der Mediathek-Champion', 'Beeindruckende Ausdauer! Du holst das Maximum aus jeder Mediathek.'],
+            allrounder: ['Der StreamHub-Entdecker', 'Quer durch alle Sender und Themen — immer neugierig auf Neues.']
+        }
+    },
+    en: {
+        ready: 'Get ready,', introSub: 'Your personal year in review is here. Ready to see your highlights?',
+        swipeHint: 'Swipe up or tap to continue', videos: 'Videos', channels: 'Channels',
+        watchTimeKicker: 'YOUR WATCH TIME', streamedText: 'streamed on StreamHub',
+        noVideosTitle: 'No videos in history yet', noVideosSub: 'Watch your first video to unlock your personal year in review!',
+        topChannelKicker: 'YOUR TOP CHANNEL', topChannelBadge: '#1 CHANNEL', noTopChannel: 'No top channel yet',
+        noTopChannelSub: 'As soon as you watch shows, your #1 broadcaster appears here.',
+        topTopicsKicker: 'YOUR TOP TOPICS', topTopicsHeading: 'What hooked you the most',
+        topShowsKicker: 'YOUR HIGHLIGHTS', topShowsHeading: 'Shows you watched recently',
+        topSearchLbl: 'Top search:',
+        noTopicsHeading: 'Topics await', noTopicsSub: 'Explore docs, movies, news and series — your favorites will appear here.',
+        rhythmKicker: 'YOUR RHYTHM & RECORDS', rhythmHeading: 'When & how you stream',
+        streakLbl: 'Longest Streak', peakTimeLbl: 'Peak Hour', peakDayLbl: 'Top Weekday', collectionLbl: 'Collection',
+        longestVidLbl: 'Longest video:', personaKicker: 'YOUR STREAMER PERSONA',
+        finalKicker: 'YOUR WRAPPED SUMMARY', saveImg: 'Save Image', share: 'Share', replay: 'Replay',
+        days: 'days', day: 'day', watchlist: 'Watchlist', abos: 'Subs', hours: 'hrs', mins: 'min',
+        personas: {
+            night_owl: ['The Night Owl', 'When everyone else is asleep, your real watchlist begins.'],
+            knowledge_explorer: ['The Knowledge Explorer', 'Documentaries & deep-dives — you always crave the full story.'],
+            binge_director: ['The Binge Director', 'Cinema, thrillers and gripping series are totally your style.'],
+            news_pro: ['The News Pro', 'Always in the know — you never miss a headline.'],
+            marathon_runner: ['The Media Champion', 'Incredible stamina! You get the most out of every mediathek.'],
+            allrounder: ['The StreamHub Explorer', 'Across every channel and topic — always curious for more.']
+        }
+    },
+    fr: {
+        ready: 'Prépare-toi,', introSub: 'Votre rétrospective de l’année est prête. On y va ?',
+        swipeHint: 'Glissez vers le haut ou touchez pour continuer', videos: 'Vidéos', channels: 'Chaînes',
+        watchTimeKicker: 'VOTRE TEMPS DE VISIONNAGE', streamedText: 'regardés sur StreamHub',
+        noVideosTitle: 'Aucune vidéo dans l’historique', noVideosSub: 'Regardez votre première vidéo pour débloquer votre Wrapped !',
+        topChannelKicker: 'VOTRE CHAÎNE #1', topChannelBadge: 'CHAÎNE #1', noTopChannel: 'Pas encore de chaîne #1',
+        noTopChannelSub: 'Dès que vous regardez des émissions, votre chaîne favorite apparaît ici.',
+        topTopicsKicker: 'VOS THÈMES FAVORIS', topTopicsHeading: 'Ce qui vous a le plus captivé',
+        topShowsKicker: 'VOS TEMPS FORTS', topShowsHeading: 'Vos émissions récentes',
+        topSearchLbl: 'Recherche #1 :',
+        noTopicsHeading: 'Des thèmes vous attendent', noTopicsSub: 'Explorez documentaires, films et séries.',
+        rhythmKicker: 'VOTRE RYTHME & RECORDS', rhythmHeading: 'Quand et comment vous streamez',
+        streakLbl: 'Plus longue série', peakTimeLbl: 'Heure préférée', peakDayLbl: 'Jour préféré', collectionLbl: 'Collection',
+        longestVidLbl: 'Vidéo la plus longue :', personaKicker: 'VOTRE PROFIL DE STREAMER',
+        finalKicker: 'VOTRE RÉSUMÉ WRAPPED', saveImg: 'Enregistrer l’image', share: 'Partager', replay: 'Revoir',
+        days: 'jours', day: 'jour', watchlist: 'Ma liste', abos: 'Abos', hours: 'h', mins: 'min',
+        personas: {
+            night_owl: ['Le Hibou Nocturne', 'Quand tout le monde dort, votre vrai programme commence.'],
+            knowledge_explorer: ['L’Explorateur du Savoir', 'Documentaires et reportages — vous adorez creuser chaque sujet.'],
+            binge_director: ['Le Cinéphile Binge', 'Grand cinéma et séries captivantes sont faits pour vous.'],
+            news_pro: ['Le Pro de l’Info', 'Toujours informé — aucun titre ne vous échappe.'],
+            marathon_runner: ['Le Champion Streaming', 'Quelle endurance ! Vous profitez à fond de chaque médiathèque.'],
+            allrounder: ['L’Explorateur StreamHub', 'À travers toutes les chaînes et tous les thèmes — toujours curieux.']
+        }
+    },
+    es: {
+        ready: 'Prepárate,', introSub: 'Tu resumen personal del año está listo. ¿Listo para verlo?',
+        swipeHint: 'Desliza hacia arriba o toca para continuar', videos: 'Vídeos', channels: 'Canales',
+        watchTimeKicker: 'TU TIEMPO DE VISUALIZACIÓN', streamedText: 'vistos en StreamHub',
+        noVideosTitle: 'Aún no hay vídeos en el historial', noVideosSub: '¡Mira tu primer vídeo para desbloquear tu Wrapped!',
+        topChannelKicker: 'TU CANAL #1', topChannelBadge: 'CANAL #1', noTopChannel: 'Aún sin canal #1',
+        noTopChannelSub: 'En cuanto veas programas, tu canal favorito aparecerá aquí.',
+        topTopicsKicker: 'TUS TEMAS FAVORITOS', topTopicsHeading: 'Lo que más te enganchó',
+        topShowsKicker: 'TUS DESTACADOS', topShowsHeading: 'Programas que viste',
+        topSearchLbl: 'Búsqueda #1:',
+        noTopicsHeading: 'Temas por descubrir', noTopicsSub: 'Explora documentales, películas, noticias y series.',
+        rhythmKicker: 'TU RITMO Y RÉCORDS', rhythmHeading: 'Cuándo y cómo ves StreamHub',
+        streakLbl: 'Racha más larga', peakTimeLbl: 'Hora favorita', peakDayLbl: 'Día favorito', collectionLbl: 'Colección',
+        longestVidLbl: 'Vídeo más largo:', personaKicker: 'TU PERSONALIDAD STREAMER',
+        finalKicker: 'TU RESUMEN WRAPPED', saveImg: 'Guardar imagen', share: 'Compartir', replay: 'Repetir',
+        days: 'días', day: 'día', watchlist: 'Mi lista', abos: 'Subs', hours: 'h', mins: 'min',
+        personas: {
+            night_owl: ['El Búho Nocturno', 'Cuando todos duermen, empieza tu mejor programación.'],
+            knowledge_explorer: ['El Explorador del Saber', 'Documentales y reportajes — siempre quieres saber más.'],
+            binge_director: ['El Director de Maratones', 'Gran cine y series apasionantes son lo tuyo.'],
+            news_pro: ['El Experto en Noticias', 'Siempre al día — no se te escapa ni un titular.'],
+            marathon_runner: ['El Campeón del Streaming', '¡Gran aguante! Aprovechas cada mediateca al máximo.'],
+            allrounder: ['El Explorador StreamHub', 'Por todos los canales y temas — siempre curioso por descubrir más.']
+        }
+    },
+    it: {
+        ready: 'Preparati,', introSub: 'Il tuo riepilogo dell’anno è pronto. Scopri i tuoi highlights!',
+        swipeHint: 'Scorri verso l’alto o tocca per continuare', videos: 'Video', channels: 'Canali',
+        watchTimeKicker: 'IL TUO TEMPO DI VISIONE', streamedText: 'guardati su StreamHub',
+        noVideosTitle: 'Nessun video nella cronologia', noVideosSub: 'Guarda il tuo primo video per sbloccare il tuo Wrapped!',
+        topChannelKicker: 'IL TUO CANALE #1', topChannelBadge: 'CANALE #1', noTopChannel: 'Nessun canale #1',
+        noTopChannelSub: 'Appena guardi dei programmi, il tuo canale preferito apparirà qui.',
+        topTopicsKicker: 'I TUOI TEMI PREFERITI', topTopicsHeading: 'Cosa ti ha appassionato di più',
+        topShowsKicker: 'I TUOI HIGHLIGHTS', topShowsHeading: 'Programmi visti di recente',
+        topSearchLbl: 'Ricerca #1:',
+        noTopicsHeading: 'Temi in attesa', noTopicsSub: 'Esplora documentari, film, notizie e serie.',
+        rhythmKicker: 'IL TUO RITMO & RECORD', rhythmHeading: 'Quando e come guardi',
+        streakLbl: 'Serie più lunga', peakTimeLbl: 'Ora preferita', peakDayLbl: 'Giorno preferito', collectionLbl: 'Raccolta',
+        longestVidLbl: 'Video più lungo:', personaKicker: 'LA TUA PERSONALITÀ',
+        finalKicker: 'IL TUO RIEPILOGO WRAPPED', saveImg: 'Salva immagine', share: 'Condividi', replay: 'Rivedi',
+        days: 'giorni', day: 'giorno', watchlist: 'Lista', abos: 'Iscr.', hours: 'h', mins: 'min',
+        personas: {
+            night_owl: ['Il Gufo Notturno', 'Quando tutti dormono, inizia il tuo vero palinsesto.'],
+            knowledge_explorer: ['L’Esploratore del Sapere', 'Documentari e reportage — vuoi sempre andare a fondo.'],
+            binge_director: ['Il Regista da Binge', 'Grande cinema e serie avvincenti sono il tuo forte.'],
+            news_pro: ['Il Pro dell’Informazione', 'Sempre aggiornato — nessuna notizia ti sfugge.'],
+            marathon_runner: ['Il Campione dello Streaming', 'Resistenza incredibile! Sfrutti al massimo ogni mediateca.'],
+            allrounder: ['L’Esploratore StreamHub', 'Tra tutti i canali e temi — sempre curioso di scoprire novità.']
+        }
+    }
+};
+
+function _wt(key) {
+    const l = _wLang();
+    return (_WRAPPED_I18N[l] && _WRAPPED_I18N[l][key]) || _WRAPPED_I18N.de[key] || key;
+}
+
 function _buildWrappedSlides(d) {
     const timeStr = d.totalHours > 0
-        ? `${d.totalHours} Std. ${d.remMinutes} Min.`
-        : `${d.totalMinutes} Min.`;
+        ? `${d.totalHours} ${_wt('hours')} ${d.remMinutes} ${_wt('mins')}`
+        : `${d.totalMinutes} ${_wt('mins')}`;
+
+    const mosaicTiles = d.topChannels.slice(0, 6).map((c, idx) =>
+        `<div class="wrapped-mosaic-tile ${idx === 0 ? 'spotlight' : ''}">${_escWrapped(c.name)}<br><small>${c.count}×</small></div>`
+    ).join('');
 
     const slides = [
         {
-            theme: 'linear-gradient(135deg, #312e81 0%, #7c3aed 48%, #ec4899 100%)',
+            theme: 'radial-gradient(circle at 50% 50%, #111827 0%, #090d16 100%)',
             kicker: `STREAMHUB WRAPPED ${d.year}`,
             html: `
-                <div class="wrapped-hero-badge"><i class="fas fa-play-circle"></i></div>
-                <h1 class="wrapped-big-title">Hallo ${_escWrapped(d.profileName)}!</h1>
-                <p class="wrapped-subtitle">Dein persönlicher Jahresrückblick ist da. Bereit zu sehen, was dich ${d.year} begeistert hat?</p>
+                <div class="wrapped-hero-badge"><i class="fas fa-tv"></i></div>
+                <h1 class="wrapped-big-title">${_escWrapped(_wt('ready'))}<br>${_escWrapped(d.profileName)}</h1>
+                <p class="wrapped-subtitle">${_escWrapped(_wt('introSub'))}</p>
                 <div class="wrapped-pill-row">
-                    <span class="wrapped-pill"><i class="fas fa-film"></i> ${d.totalVideos} Videos</span>
-                    <span class="wrapped-pill"><i class="fas fa-broadcast-tower"></i> ${d.uniqueChannelsCount} Sender</span>
+                    <span class="wrapped-pill"><i class="fas fa-film"></i> ${d.totalVideos} ${_wt('videos')}</span>
+                    <span class="wrapped-pill"><i class="fas fa-broadcast-tower"></i> ${d.uniqueChannelsCount} ${_wt('channels')}</span>
+                </div>
+                <div class="wrapped-swipe-hint">
+                    <span>${_escWrapped(_wt('swipeHint'))}</span>
+                    <i class="fas fa-chevron-down"></i>
                 </div>
             `
         },
         {
-            theme: 'linear-gradient(135deg, #0f172a 0%, #0284c7 52%, #10b981 100%)',
-            kicker: 'DEINE SEHZEIT',
+            theme: 'linear-gradient(135deg, #090d16 0%, #0369a1 52%, #0d9488 100%)',
+            kicker: _wt('watchTimeKicker'),
             html: d.totalVideos > 0 ? `
-                <div class="wrapped-stat-giant">${d.totalHours > 0 ? `<span data-countup="${d.totalHours}" data-suffix=" Std. ">0 Std. </span>` : ''}<span data-countup="${d.remMinutes}" data-suffix=" Min.">0 Min.</span></div>
-                <h2 class="wrapped-slide-heading">hast du auf StreamHub gestreamt</h2>
+                <div class="wrapped-stat-giant">${d.totalHours > 0 ? `<span data-countup="${d.totalHours}" data-suffix=" ${_wt('hours')} ">0 </span>` : ''}<span data-countup="${d.remMinutes}" data-suffix=" ${_wt('mins')}">0</span></div>
+                <h2 class="wrapped-slide-heading">${_escWrapped(_wt('streamedText'))}</h2>
                 <p class="wrapped-subtitle">
-                    Verteilt auf <strong>${d.totalVideos}</strong> ${d.totalVideos === 1 ? 'Video' : 'Videos'}${d.movieEquivalents > 0 ? ` — das entspricht ungefähr <strong>${d.movieEquivalents}</strong> ${d.movieEquivalents === 1 ? 'Spielfilm' : 'Spielfilmen'}!` : '.'}
+                    <strong>${d.totalVideos}</strong> ${_wt('videos')}${d.movieEquivalents > 0 ? ` · ~<strong>${d.movieEquivalents}</strong> 🎬` : ''}
                 </p>
             ` : `
-                <div class="wrapped-stat-giant">0 Min.</div>
-                <h2 class="wrapped-slide-heading">Noch keine Videos im Verlauf</h2>
-                <p class="wrapped-subtitle">Starte dein erstes Video in den Mediatheken, dann füllt sich hier dein Rückblick!</p>
+                <div class="wrapped-stat-giant">0 ${_wt('mins')}</div>
+                <h2 class="wrapped-slide-heading">${_escWrapped(_wt('noVideosTitle'))}</h2>
+                <p class="wrapped-subtitle">${_escWrapped(_wt('noVideosSub'))}</p>
             `
         },
         {
-            theme: 'linear-gradient(135deg, #4c1d95 0%, #be185d 55%, #f97316 100%)',
-            kicker: 'DEIN TOP-SENDER',
+            theme: 'linear-gradient(135deg, #1e1b4b 0%, #9d174d 55%, #ea580c 100%)',
+            kicker: _wt('topChannelKicker'),
             html: d.topChannel ? `
-                <div class="wrapped-top-badge">#1 SENDER</div>
+                <div class="wrapped-top-badge">${_escWrapped(_wt('topChannelBadge'))}</div>
                 <div class="wrapped-stat-giant">${_escWrapped(d.topChannel.name)}</div>
-                <p class="wrapped-subtitle"><strong>${d.topChannel.count}×</strong> geschaut (${d.topChannel.percent}% deiner Videos)</p>
-                <div class="wrapped-rank-list">
-                    ${d.topChannels.map((c, i) => `
-                        <div class="wrapped-rank-item" style="--stagger:${i}">
-                            <span class="wrapped-rank-num">${i + 1}</span>
-                            <span class="wrapped-rank-name">${_escWrapped(c.name)}</span>
-                            <span class="wrapped-rank-val">${c.count}×</span>
-                        </div>
-                    `).join('')}
-                </div>
+                <p class="wrapped-subtitle"><strong>${d.topChannel.count}×</strong> (${d.topChannel.percent}%)</p>
+                <div class="wrapped-mosaic-grid">${mosaicTiles}</div>
             ` : `
-                <h2 class="wrapped-slide-heading">Noch kein Top-Sender</h2>
-                <p class="wrapped-subtitle">Sobald du Sendungen anschaust, küren wir hier deinen Lieblingssender.</p>
+                <h2 class="wrapped-slide-heading">${_escWrapped(_wt('noTopChannel'))}</h2>
+                <p class="wrapped-subtitle">${_escWrapped(_wt('noTopChannelSub'))}</p>
             `
         },
         {
-            theme: 'linear-gradient(135deg, #064e3b 0%, #059669 50%, #eab308 100%)',
-            kicker: 'DEINE TOP-THEMEN',
+            theme: 'linear-gradient(135deg, #064e3b 0%, #059669 50%, #ca8a04 100%)',
+            kicker: _wt('topTopicsKicker'),
             html: d.topTopics.length > 0 ? `
-                <h2 class="wrapped-slide-heading">Das hat dich am meisten gefesselt</h2>
+                <h2 class="wrapped-slide-heading">${_escWrapped(_wt('topTopicsHeading'))}</h2>
                 <div class="wrapped-rank-list">
-                    ${d.topTopics.map((t, i) => `
-                        <div class="wrapped-rank-item" style="--stagger:${i}">
-                            <span class="wrapped-rank-num">${i + 1}</span>
-                            <span class="wrapped-rank-name">${_escWrapped(t.name)}</span>
-                            <span class="wrapped-rank-val">${t.count}×</span>
-                        </div>
-                    `).join('')}
+                    ${d.topTopics.map((tItem, i) => {
+                        const maxC = d.topTopics[0].count || 1;
+                        const pct = Math.max(18, Math.round((tItem.count / maxC) * 100));
+                        return `
+                        <div class="wrapped-rank-item wrapped-bar-item" style="--stagger:${i}">
+                            <div class="wrapped-rank-top">
+                                <span class="wrapped-rank-num">${i + 1}</span>
+                                <span class="wrapped-rank-name">${_escWrapped(tItem.name)}</span>
+                                <span class="wrapped-rank-val">${tItem.count}×</span>
+                            </div>
+                            <div class="wrapped-topic-track"><div class="wrapped-topic-fill" style="width:${pct}%"></div></div>
+                        </div>`;
+                    }).join('')}
                 </div>
             ` : `
-                <h2 class="wrapped-slide-heading">Themenvielfalt wartet</h2>
-                <p class="wrapped-subtitle">Entdecke Dokus, Filme, Nachrichten und Serien — deine Favoriten erscheinen hier.</p>
+                <h2 class="wrapped-slide-heading">${_escWrapped(_wt('noTopicsHeading'))}</h2>
+                <p class="wrapped-subtitle">${_escWrapped(_wt('noTopicsSub'))}</p>
             `
         },
         {
-            theme: 'linear-gradient(135deg, #1e293b 0%, #6366f1 55%, #06b6d4 100%)',
-            kicker: 'DEIN RHYTHMUS & REKORDE',
+            theme: 'linear-gradient(135deg, #0f172a 0%, #4f46e5 55%, #0891b2 100%)',
+            kicker: _wt('rhythmKicker'),
             html: `
-                <h2 class="wrapped-slide-heading">Wann & wie du streamst</h2>
+                <h2 class="wrapped-slide-heading">${_escWrapped(_wt('rhythmHeading'))}</h2>
                 <div class="wrapped-mini-grid">
                     <div class="wrapped-mini-card">
-                        <span class="wrapped-mini-label">Längster Streak</span>
-                        <span class="wrapped-mini-val">${d.longestStreak} ${d.longestStreak === 1 ? 'Tag' : 'Tage'} 🔥</span>
+                        <span class="wrapped-mini-label">${_escWrapped(_wt('streakLbl'))}</span>
+                        <span class="wrapped-mini-val">${d.longestStreak} ${d.longestStreak === 1 ? _wt('day') : _wt('days')} 🔥</span>
                     </div>
                     <div class="wrapped-mini-card">
-                        <span class="wrapped-mini-label">Lieblingszeit</span>
-                        <span class="wrapped-mini-val">${d.peakHour !== null ? String(d.peakHour).padStart(2, '0') + ':00 Uhr' : '—'}</span>
+                        <span class="wrapped-mini-label">${_escWrapped(_wt('peakTimeLbl'))}</span>
+                        <span class="wrapped-mini-val">${d.peakHour !== null ? String(d.peakHour).padStart(2, '0') + ':00' : '—'}</span>
                     </div>
                     <div class="wrapped-mini-card">
-                        <span class="wrapped-mini-label">Top-Wochentag</span>
+                        <span class="wrapped-mini-label">${_escWrapped(_wt('peakDayLbl'))}</span>
                         <span class="wrapped-mini-val">${d.peakWeekday ? _escWrapped(d.peakWeekday) : '—'}</span>
                     </div>
                     <div class="wrapped-mini-card">
-                        <span class="wrapped-mini-label">Sammlung</span>
-                        <span class="wrapped-mini-val">${d.watchlistCount} Merkliste · ${d.abosCount} Abos</span>
+                        <span class="wrapped-mini-label">${_escWrapped(_wt('collectionLbl'))}</span>
+                        <span class="wrapped-mini-val">${d.watchlistCount} ${_wt('watchlist')} · ${d.abosCount} ${_wt('abos')}</span>
                     </div>
                 </div>
-                ${d.longestVideo ? `<p class="wrapped-footnote">Längstes Video: <strong>${_escWrapped(d.longestVideo.title)}</strong> (${Math.round(d.longestVideo.duration / 60)} Min.)</p>` : ''}
+                ${d.longestVideo ? `<p class="wrapped-footnote">${_escWrapped(_wt('longestVidLbl'))} <strong>${_escWrapped(d.longestVideo.title)}</strong> (${Math.round(d.longestVideo.duration / 60)} ${_wt('mins')})</p>` : ''}
+                ${d.topSearch ? `<p class="wrapped-footnote">${_escWrapped(_wt('topSearchLbl'))} <strong>${_escWrapped(d.topSearch)}</strong></p>` : ''}
             `
         },
+        ...(d.topVideos && d.topVideos.length > 0 ? [{
+            theme: 'linear-gradient(135deg, #1e1b4b 0%, #7c3aed 50%, #06b6d4 100%)',
+            kicker: _wt('topShowsKicker'),
+            html: `
+                <h2 class="wrapped-slide-heading">${_escWrapped(_wt('topShowsHeading'))}</h2>
+                <div class="wrapped-rank-list">
+                    ${d.topVideos.map((v, i) => `
+                        <div class="wrapped-rank-item" style="--stagger:${i}">
+                            <span class="wrapped-rank-num">${i + 1}</span>
+                            <span class="wrapped-rank-name">${_escWrapped(v.title)}</span>
+                            <span class="wrapped-rank-val">${_escWrapped(v.channel)}</span>
+                        </div>
+                    `).join('')}
+                </div>
+            `
+        }] : []),
         {
             theme: d.persona.gradient,
-            kicker: 'DEINE STREAMER-PERSÖNLICHKEIT',
+            kicker: _wt('personaKicker'),
             html: `
-                <div class="wrapped-persona-emoji">${d.persona.emoji}</div>
-                <h1 class="wrapped-big-title">${_escWrapped(d.persona.title)}</h1>
-                <p class="wrapped-subtitle">${_escWrapped(d.persona.desc)}</p>
+                <div class="wrapped-persona-card">
+                    <div class="wrapped-persona-emoji">${d.persona.emoji}</div>
+                    <h1 class="wrapped-big-title">${_escWrapped(d.persona.title)}</h1>
+                    <p class="wrapped-subtitle">${_escWrapped(d.persona.desc)}</p>
+                </div>
             `
         },
         {
-            theme: 'linear-gradient(135deg, #0f172a 0%, #312e81 45%, #be185d 100%)',
-            kicker: `DEIN WRAPPED ${d.year} FAZIT`,
+            theme: 'radial-gradient(circle at 50% 35%, #312e81 0%, #090d16 75%)',
+            kicker: `${_wt('finalKicker')} ${d.year}`,
             isFinal: true,
             html: `
+                <div class="wrapped-poster-year">${d.year}</div>
                 <div class="wrapped-summary-card">
                     <div class="wrapped-summary-header">
                         <span>StreamHub Wrapped ${d.year}</span>
                         <span>${d.persona.emoji} ${_escWrapped(d.persona.title)}</span>
                     </div>
                     <div class="wrapped-summary-grid">
-                        <div><small>Sehzeit</small><strong>${_escWrapped(timeStr)}</strong></div>
-                        <div><small>Videos</small><strong>${d.totalVideos}</strong></div>
-                        <div><small>Top-Sender</small><strong>${d.topChannel ? _escWrapped(d.topChannel.name) : '—'}</strong></div>
-                        <div><small>Top-Thema</small><strong>${d.topTopic ? _escWrapped(d.topTopic.name) : '—'}</strong></div>
-                        <div><small>Streak</small><strong>${d.longestStreak} Tage</strong></div>
-                        <div><small>Abos & Listen</small><strong>${d.abosCount + d.playlistsCount + d.watchlistCount}</strong></div>
+                        <div><small>${_escWrapped(_wt('watchTimeKicker'))}</small><strong>${_escWrapped(timeStr)}</strong></div>
+                        <div><small>${_escWrapped(_wt('videos'))}</small><strong>${d.totalVideos}</strong></div>
+                        <div><small>${_escWrapped(_wt('topChannelBadge'))}</small><strong>${d.topChannel ? _escWrapped(d.topChannel.name) : '—'}</strong></div>
+                        <div><small>${_escWrapped(_wt('streakLbl'))}</small><strong>${d.longestStreak} ${_wt('days')}</strong></div>
                     </div>
                 </div>
                 <div class="wrapped-final-actions">
                     <button type="button" class="wrapped-action-primary" id="wrappedExportBtn">
-                        <i class="fas fa-download"></i> Als Bild speichern
+                        <i class="fas fa-download"></i> ${_escWrapped(_wt('saveImg'))}
                     </button>
                     <button type="button" class="wrapped-action-secondary" id="wrappedShareBtn">
-                        <i class="fas fa-share-alt"></i> Teilen
+                        <i class="fas fa-share-alt"></i> ${_escWrapped(_wt('share'))}
                     </button>
                     <button type="button" class="wrapped-action-secondary" id="wrappedReplayBtn">
-                        <i class="fas fa-redo"></i> Nochmal
+                        <i class="fas fa-redo"></i> ${_escWrapped(_wt('replay'))}
                     </button>
                 </div>
             `
@@ -707,7 +874,7 @@ function closeStreamHubWrapped() {
     document.body.style.overflow = '';
 }
 
-function exportWrappedImage() {
+async function exportWrappedImage() {
     const d = _wrappedState.data || computeWrappedData();
     const canvas = document.createElement('canvas');
     canvas.width = 1080;
@@ -756,20 +923,20 @@ function exportWrappedImage() {
     ctx.fillText(d.persona.emoji, 130, 390);
     ctx.fillStyle = '#f472b6';
     ctx.font = 'bold 26px system-ui, sans-serif';
-    ctx.fillText('STREAMER-PERSÖNLICHKEIT', 260, 330);
+    ctx.fillText(_wt('personaKicker'), 260, 330);
     ctx.fillStyle = '#ffffff';
-    ctx.font = '900 46px system-ui, sans-serif';
-    ctx.fillText(d.persona.title, 260, 395);
+    ctx.font = '900 44px system-ui, sans-serif';
+    ctx.fillText(String(d.persona.title).slice(0, 26), 260, 395);
 
     // Stats Grid
-    const timeStr = d.totalHours > 0 ? `${d.totalHours} Std. ${d.remMinutes} Min.` : `${d.totalMinutes} Min.`;
+    const timeStr = d.totalHours > 0 ? `${d.totalHours} ${_wt('hours')} ${d.remMinutes} ${_wt('mins')}` : `${d.totalMinutes} ${_wt('mins')}`;
     const boxes = [
-        ['SEHZEIT', timeStr],
-        ['VIDEOS', String(d.totalVideos)],
-        ['TOP-SENDER', d.topChannel ? d.topChannel.name : '—'],
-        ['TOP-THEMA', d.topTopic ? d.topTopic.name : '—'],
-        ['STREAK', `${d.longestStreak} Tage`],
-        ['ABOS & LISTEN', String(d.abosCount + d.playlistsCount + d.watchlistCount)]
+        [_wt('watchTimeKicker'), timeStr],
+        [_wt('videos').toUpperCase(), String(d.totalVideos)],
+        [_wt('topChannelBadge'), d.topChannel ? d.topChannel.name : '—'],
+        [_wt('topTopicsKicker'), d.topTopic ? d.topTopic.name : '—'],
+        [_wt('streakLbl').toUpperCase(), `${d.longestStreak} ${_wt('days')}`],
+        [_wt('collectionLbl').toUpperCase(), String(d.abosCount + d.playlistsCount + d.watchlistCount)]
     ];
     boxes.forEach(([label, val], i) => {
         const col = i % 2;
@@ -792,9 +959,34 @@ function exportWrappedImage() {
     ctx.font = 'bold 28px system-ui, sans-serif';
     ctx.fillText('StreamHub · Mediatheken & Live TV', 84, 1265);
 
+    const filename = `streamhub-wrapped-${d.year}.png`;
+
+    // 1. Android / Capacitor nativ über Filesystem + Share-Sheet
+    if (typeof window !== 'undefined' && window.Capacitor?.Plugins?.Filesystem) {
+        try {
+            const base64Data = canvas.toDataURL('image/png').split(',')[1];
+            const { Filesystem, Share } = window.Capacitor.Plugins;
+            const res = await Filesystem.writeFile({
+                path: filename,
+                data: base64Data,
+                directory: 'CACHE'
+            });
+            if (Share && typeof Share.share === 'function') {
+                await Share.share({
+                    title: `StreamHub Wrapped ${d.year}`,
+                    text: `StreamHub Wrapped ${d.year}`,
+                    url: res.uri,
+                    dialogTitle: _wt('saveImg')
+                });
+                return;
+            }
+        } catch (err) {
+            console.warn('[Wrapped] Capacitor image export failed:', err);
+        }
+    }
+
     canvas.toBlob(async (blob) => {
         if (!blob) return;
-        const filename = `streamhub-wrapped-${d.year}.png`;
         try {
             const file = new File([blob], filename, { type: 'image/png' });
             if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -875,6 +1067,8 @@ function initStreamHubWrapped() {
         e.stopPropagation();
         const on = _wrappedAudio.toggle();
         soundBtn.innerHTML = on ? '<i class="fas fa-volume-up"></i>' : '<i class="fas fa-volume-mute"></i>';
+        const eq = document.getElementById('wrappedEq');
+        if (eq) eq.style.opacity = on ? '0.75' : '0.15';
     });
     if (prevBtn)  prevBtn.addEventListener('click', (e) => { e.stopPropagation(); _prevWrappedSlide(); });
     if (nextBtn)  nextBtn.addEventListener('click', (e) => { e.stopPropagation(); _nextWrappedSlide(); });
@@ -887,6 +1081,21 @@ function initStreamHubWrapped() {
             if (relX < 0.3) _prevWrappedSlide();
             else _nextWrappedSlide();
         });
+        let swX = 0, swY = 0;
+        modal.addEventListener('touchstart', (e) => {
+            if (e.touches.length === 1) {
+                swX = e.touches[0].clientX;
+                swY = e.touches[0].clientY;
+            }
+        }, { passive: true });
+        modal.addEventListener('touchend', (e) => {
+            if (e.changedTouches.length !== 1) return;
+            const dx = e.changedTouches[0].clientX - swX;
+            const dy = e.changedTouches[0].clientY - swY;
+            if (dy < -55 && Math.abs(dy) > Math.abs(dx)) _nextWrappedSlide();
+            else if (dx < -55 && Math.abs(dx) > Math.abs(dy)) _nextWrappedSlide();
+            else if (dx > 55 && Math.abs(dx) > Math.abs(dy)) _prevWrappedSlide();
+        }, { passive: true });
     }
 
     document.addEventListener('keydown', (e) => {

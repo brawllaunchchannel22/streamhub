@@ -37,7 +37,7 @@ function syncNativeBackHandler() {
             'seriesDetailPage', 'localFolderDetailPage', 'historyPage',
             'livePage', 'localPage', 'settingsPage', 'watchlistPage',
             'watchLaterPage', 'playlistsPage', 'playlistDetailPage',
-            'statsPage', 'abosPage', 'downloadsPage'
+            'statsPage', 'abosPage', 'downloadsPage', 'explorePage'
         ];
         const anySubPageOpen = pageIds.some(id => {
             const el = document.getElementById(id);
@@ -45,6 +45,7 @@ function syncNativeBackHandler() {
         });
 
         const needsHandler = Boolean(
+            window._batchSelectMode ||
             (vm && vm.classList.contains('active') && !vm.classList.contains('modal-minimized')) ||
             (hs && hs.classList.contains('active')) ||
             (fs && fs.classList.contains('active')) ||
@@ -60,6 +61,7 @@ function syncNativeBackHandler() {
     } catch (e) {
         console.warn('[Main] syncNativeBackHandler error:', e);
     }
+    if (typeof window._syncFloatingBatchBtn === 'function') window._syncFloatingBatchBtn();
 }
 if (typeof window !== 'undefined') window._syncNativeBackHandler = syncNativeBackHandler;
 
@@ -116,15 +118,30 @@ function attachEventListeners() {
             }
         });
 
+        let _justFocusedSearch = false;
+        searchInput.addEventListener('focus', () => {
+            _justFocusedSearch = true;
+            setTimeout(() => { _justFocusedSearch = false; }, 220);
+            if (!searchInput.value.trim()) {
+                showSearchHistoryDropdown();
+            }
+        });
+
         searchInput.addEventListener('click', (e) => {
             e.stopPropagation();
             // P5: Always focus first — this is what triggers the Android keyboard via user gesture
             searchInput.focus();
             try { window.AndroidNativeTheme?.showKeyboard?.(); } catch (_) {}
+            if (_justFocusedSearch) {
+                if (!searchInput.value.trim()) showSearchHistoryDropdown();
+                return;
+            }
             if (!searchInput.value.trim()) {
                 const dropdown = document.getElementById('searchHistoryDropdown');
                 if (dropdown && dropdown.style.display === 'block') hideSearchHistoryDropdown();
                 else showSearchHistoryDropdown();
+            } else {
+                showSearchHistoryDropdown();
             }
         });
 
@@ -132,8 +149,10 @@ function attachEventListeners() {
         if (searchBoxEl) {
             searchBoxEl.addEventListener('click', (e) => {
                 if (e.target !== searchInput) {
+                    e.stopPropagation();
                     searchInput.focus();
                     try { window.AndroidNativeTheme?.showKeyboard?.(); } catch (_) {}
+                    showSearchHistoryDropdown();
                 }
             });
         }
@@ -143,6 +162,7 @@ function attachEventListeners() {
                 showSearchHistoryDropdown();
                 if (currentQuery || (sectionTitle?.textContent?.includes('Ergebnisse'))) {
                     currentQuery = ''; currentCategory = ''; currentResults = [];
+                    if (typeof _updateIntegratedYoutubeSearch === 'function') _updateIntegratedYoutubeSearch('');
                     loadDefaultContent();
                 }
             } else {
@@ -249,7 +269,7 @@ function attachEventListeners() {
             if (gEl)  gEl.value  = '';
             if (dEl)  dEl.value  = '0';
             if (sEl)  sEl.value  = 'date';
-            document.querySelectorAll('.cust-select').forEach(cs => {
+            document.querySelectorAll('#filterSidebar .cust-select').forEach(cs => {
                 const firstOpt = cs.querySelector('.cust-opt');
                 const span     = cs.querySelector('.cust-select-trigger span');
                 if (firstOpt && span) span.textContent = firstOpt.textContent;
@@ -439,43 +459,73 @@ function attachEventListeners() {
         });
     }
 
-    // Trailer-Button
+    // Trailer-Button (spielt in Electron über <webview> ohne Error 152-4 direkt in der App!)
     const trailerBtn             = document.getElementById('trailerBtn');
     const closeTrailerBtn        = document.getElementById('closeTrailerBtn');
     const trailerPlayerContainer = document.getElementById('trailerPlayerContainer');
-    const trailerPlayer          = document.getElementById('trailerPlayer');
+    const trailerPlayerHost      = document.getElementById('trailerPlayerHost');
+
+    const _toWatchUrl = (url) => {
+        if (!url) return '';
+        const m = url.match(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|watch\?v=|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+        return m ? `https://www.youtube.com/watch?v=${m[1]}` : url;
+    };
 
     if (trailerBtn) {
         trailerBtn.addEventListener('click', async () => {
             if (!window.currentPlayingVideo) return;
             if (videoPlayer) videoPlayer.pause();
-            trailerBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Suche...';
+            trailerBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> ${typeof t === 'function' ? t('dl_load_lbl') : 'Suche...'}`;
             trailerBtn.disabled  = true;
 
             try {
                 const vid = window.currentPlayingVideo;
                 const searchTitle = (vid.topic?.trim() && vid.topic.trim() !== vid.title.trim()) ? vid.topic.trim() : vid.title;
+                const uiLang = typeof getCurrentLanguage === 'function' ? getCurrentLanguage() : 'de';
+                const langTrailerSuffix = {
+                    de: 'Offizieller Trailer Deutsch',
+                    en: 'Official Trailer',
+                    fr: 'Bande-annonce Officielle VF',
+                    es: 'Tráiler Oficial Español',
+                    it: 'Trailer Ufficiale Italiano'
+                };
+                const suffix = langTrailerSuffix[uiLang] || langTrailerSuffix.de;
                 let trailerUrl = await fetchTrailerUrl(searchTitle, vid.channel);
 
                 if ((!trailerUrl || trailerUrl === 'youtube_search') && window.electronAPI?.searchYoutubeTrailer) {
                     const cleanTitle = _cleanTitleForTmdb(searchTitle) || searchTitle.trim();
-                    const directUrl  = await window.electronAPI.searchYoutubeTrailer(`${cleanTitle} Trailer Deutsch`);
+                    const directUrl  = await window.electronAPI.searchYoutubeTrailer(`${cleanTitle} ${suffix}`, uiLang, vid.channel || '');
                     if (directUrl) trailerUrl = directUrl;
                 }
 
-                if (trailerUrl && trailerUrl !== 'youtube_search') {
-                    if (trailerPlayer) trailerPlayer.src = trailerUrl;
-                    if (trailerPlayerContainer) trailerPlayerContainer.style.display = 'block';
+                if (trailerUrl && trailerUrl !== 'youtube_search' && trailerPlayerHost && trailerPlayerContainer) {
+                    if (window.electronAPI) {
+                        const watchUrl = _toWatchUrl(trailerUrl);
+                        trailerPlayerHost.innerHTML = `<webview id="trailerWebview" src="${watchUrl}" style="display:flex;width:100%;height:100%;background:#000;" allowpopups></webview>`;
+                        const twv = document.getElementById('trailerWebview');
+                        if (twv && typeof window._setupCleanYoutubeWebview === 'function') {
+                            window._setupCleanYoutubeWebview(twv);
+                        }
+                    } else {
+                        trailerPlayerHost.innerHTML = `<iframe id="trailerPlayer" src="${trailerUrl}" style="width:100%;height:100%;border:none;background:#000;" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media" allowfullscreen></iframe>`;
+                    }
+                    trailerPlayerContainer.style.display = 'block';
                 } else {
                     const cleanTitle = _cleanTitleForTmdb(searchTitle) || searchTitle.trim();
-                    const ytUrl      = `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanTitle + ' Trailer Deutsch')}`;
-                    if (window.electronAPI?.openExternal) window.electronAPI.openExternal(ytUrl);
-                    else window.open(ytUrl, '_blank');
+                    const ytUrl      = `https://www.youtube.com/results?search_query=${encodeURIComponent(cleanTitle + ' ' + suffix)}`;
+                    if (window.electronAPI && trailerPlayerHost && trailerPlayerContainer) {
+                        trailerPlayerHost.innerHTML = `<webview id="trailerWebview" src="${ytUrl}" style="display:flex;width:100%;height:100%;background:#000;" allowpopups></webview>`;
+                        trailerPlayerContainer.style.display = 'block';
+                    } else if (window.electronAPI?.openExternal) {
+                        window.electronAPI.openExternal(ytUrl);
+                    } else {
+                        window.open(ytUrl, '_blank');
+                    }
                 }
             } catch {
                 showNotification('Fehler beim Laden des Trailers.', 'error');
             } finally {
-                trailerBtn.innerHTML = '<i class="fas fa-film"></i> Trailer';
+                trailerBtn.innerHTML = `<i class="fas fa-film"></i> ${typeof t === 'function' ? t('player_trailer') : 'Trailer'}`;
                 trailerBtn.disabled  = false;
             }
         });
@@ -483,8 +533,11 @@ function attachEventListeners() {
 
     if (closeTrailerBtn) {
         closeTrailerBtn.addEventListener('click', () => {
+            if (typeof window._attachSyncAudio === 'function') {
+                window._attachSyncAudio(null, null, 'trailerSyncAudio');
+            }
             if (trailerPlayerContainer) trailerPlayerContainer.style.display = 'none';
-            if (trailerPlayer) trailerPlayer.src = '';
+            if (trailerPlayerHost) trailerPlayerHost.innerHTML = '';
             if (videoPlayer?.paused) videoPlayer.play().catch(() => {});
         });
     }
@@ -556,8 +609,12 @@ function attachEventListeners() {
             syncNativeBackHandler();
             return true;
         }
+        if (window._batchSelectMode && typeof window._setBatchSelectMode === 'function') {
+            window._setBatchSelectMode(false);
+            return true;
+        }
 
-        const subPageIds = ['historyPage', 'livePage', 'localPage', 'settingsPage', 'watchlistPage', 'watchLaterPage', 'playlistsPage', 'statsPage', 'abosPage', 'downloadsPage'];
+        const subPageIds = ['historyPage', 'livePage', 'localPage', 'settingsPage', 'watchlistPage', 'watchLaterPage', 'playlistsPage', 'statsPage', 'abosPage', 'downloadsPage', 'explorePage'];
         if (subPageIds.some(id => document.getElementById(id)?.style.display === 'block')) {
             navigateToPage('home'); syncNativeBackHandler(); return true;
         }
@@ -597,7 +654,7 @@ function attachEventListeners() {
     });
     ['profileModal', 'newPlaylistModal', 'historyPage', 'livePage', 'localPage', 'settingsPage',
      'watchlistPage', 'watchLaterPage', 'playlistsPage', 'playlistDetailPage', 'statsPage',
-     'abosPage', 'downloadsPage', 'seriesDetailPage', 'localFolderDetailPage'].forEach(id => {
+     'abosPage', 'downloadsPage', 'explorePage', 'seriesDetailPage', 'localFolderDetailPage'].forEach(id => {
         const el = document.getElementById(id);
         if (el) _backObserver.observe(el, { attributes: true, attributeFilter: ['style'] });
     });
@@ -762,6 +819,7 @@ function init() {
         initPullToRefresh();
         initPredictiveBackSwipe();
         initSortButtons();
+        if (typeof initBatchSelection === 'function') initBatchSelection();
         initKeyboardShortcuts();
 
         // WakeLock & Video-Fortschritt an Player hängen
@@ -893,6 +951,7 @@ function setHomeTab(tab, opts = {}) {
             loadDefaultContent();
         }
     }
+    if (typeof window._syncFloatingBatchBtn === 'function') window._syncFloatingBatchBtn();
 }
 
 function initHomeTabs() {

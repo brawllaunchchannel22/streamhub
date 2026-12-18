@@ -79,7 +79,59 @@ const I18N_STRINGS = {
         menu_title: 'Menü', menu_profile_sub: 'Profil wechseln • Datensicherung',
         prof_active: 'Aktiv', prof_active_long: 'Aktives Profil', prof_kids: 'Kinder', prof_tap_switch: 'Tippen zum Wechseln',
         sc_title: 'Tastaturkürzel', sc_playback: 'Wiedergabe', sc_nav: 'Navigation',
-        settings_language: 'Sprache / Language', settings_language_desc: 'Oberflächensprache von StreamHub'
+        opt_all_channels: 'Alle Sender', opt_all_genres: 'Alle Genres', opt_all_lengths: 'Alle Längen',
+        opt_newest: 'Neueste zuerst', opt_by_len: 'Nach Länge', opt_alpha: 'Alphabetisch', opt_episodes: 'Nach Episoden',
+        opt_player_int: 'Integrierter Player', opt_player_ext: 'Externer Player (VLC, etc.)',
+        epg_remaining: 'Noch', epg_next: 'Danach', epg_none: 'Kein EPG verfügbar', epg_tomorrow: 'Morgen', epg_loading: 'Programmdaten werden geladen…',
+        unit_hrs: 'Std.', unit_min: 'Min.', unit_day: 'Tag', unit_days: 'Tage',
+        date_today: 'Heute', date_yesterday: 'Gestern', date_days_ago: 'Vor {n} Tagen',
+        ep_single: 'Folge', ep_plural: 'Folgen', series_lbl: 'Serie',
+        stats_empty: 'Noch keine Daten vorhanden', dl_done_lbl: 'Abgeschlossen', dl_err_lbl: 'Fehler', dl_load_lbl: 'Lädt…',
+        dur_5: 'Über 5 Min', dur_15: 'Über 15 Min', dur_30: 'Über 30 Min', dur_60: 'Über 1 Stunde', dur_90: 'Über 1,5 Stunden',
+        gen_doc: 'Dokumentation', gen_mov: 'Spielfilm', gen_ser: 'Serie', gen_cri: 'Krimi', gen_news: 'Nachrichten',
+        gen_ent: 'Unterhaltung', gen_kids: 'Kinder', gen_cult: 'Kultur', gen_mus: 'Musik',
+        thm_dark: 'Standard Dunkel', thm_amoled: 'Amoled Schwarz', thm_cyber: 'Neon Cyberpunk', thm_emerald: 'Smaragdgrün (Emerald)',
+        thm_sunset: 'Sonnenuntergang (Sunset)', thm_ocean: 'Ozeanblau', thm_purple: 'Mitternachtslila', thm_light: 'Hell', thm_sys: 'System / Dynamisch (Android)',
+        rate_lbl: 'Bewerten', more_show: 'Mehr anzeigen', more_less: 'Weniger anzeigen',
+        wl_saved: 'Gemerkt', lat_saved: 'Gespeichert', sub_active: 'Abonniert',
+        qual_normal: 'Normal', qual_low: 'Niedrig', zoom_fill: 'Ausfüllen',
+        set_tmdb_desc: 'Kostenlosen Key auf themoviedb.org/settings/api holen — aktiviert Serien-Poster. Ohne Key laufen alle anderen Features trotzdem normal.',
+        set_tmdb_ph: 'Key von themoviedb.org...',
+        set_profiles_desc: 'Verwalte getrennte Profile für Familie, Kinder oder verschiedene Interessen (Merkliste, Verlauf und Playlists sind pro Profil getrennt).',
+        set_backup_desc: 'Sichere deine Favoriten, Watchlists und Einstellungen in einer JSON-Datei oder übertrage sie auf dein Smartphone/Tablet ohne Online-Konto.',
+        set_version_installed: 'Version {v} ist installiert.',
+        prof_tap_activate: 'Tippen zum Aktivieren',
+        prof_edit_title: 'Profil bearbeiten',
+        prof_create_title: 'Neues Profil erstellen',
+        prof_name_lbl: 'Profilname',
+        prof_name_ph: 'z.B. Familie, Kinder, Dokus...',
+        prof_avatar_lbl: 'Avatar auswählen',
+        prof_kids_lbl: 'Kinder-Profil (Fokus auf altersgerechte Inhalte)',
+        pl_created: 'Playlist „{title}“ erstellt',
+        pl_det_empty_p: 'Halte ein Video auf der Startseite gedrückt, um es zu dieser Playlist hinzuzufügen.',
+        pl_empty_p: 'Du hast noch keine eigenen Playlists erstellt. Klicke auf „Neue Playlist“ oder halte ein Video gedrückt.',
+        lat_empty_p: 'Klicke auf das Uhr-Icon bei einem Video oder halte es gedrückt, um es für später zu speichern.',
+        loc_sort_name: 'Nach Name', loc_sort_size: 'Nach Größe', loc_sort_date: 'Nach Datum',
+        settings_language: 'Sprache / Language', settings_language_desc: 'Oberflächensprache von StreamHub',
+        nav_explore: 'YouTube / Browser',
+        exp_title: 'YouTube / NewPipe / Browser',
+        exp_tab_yt: 'YouTube', exp_tab_np: 'NewPipe / Piped', exp_tab_browser: 'Browser',
+        exp_yt_ph: 'YouTube suchen oder Video-Link einfügen…',
+        exp_search_btn: 'Suchen', exp_history: 'Verlauf', exp_ext_btn: 'NewPipe / Extern',
+        exp_playlists: 'Playlists', exp_videos: 'Videos', exp_pl_back: 'Zurück zu Ergebnissen',
+        exp_yt_empty_h: 'YouTube durchsuchen',
+        exp_yt_empty_p: 'Gib einen Suchbegriff oder einen YouTube-Link ein — Videos & Playlists werden übersichtlich angezeigt',
+        exp_np_ph: 'NewPipe / Piped Suche oder YouTube-URL…',
+        exp_np_open: 'In NewPipe',
+        exp_np_banner: 'Werbefreies Streaming über Piped/Invidious oder direktes Öffnen in der NewPipe-App.',
+        exp_br_ph: 'URL oder Suchbegriff eingeben…',
+        exp_br_go: 'Los', exp_br_hist: 'Verlauf', exp_br_hist_title: 'Browser-Verlauf',
+        exp_hist_empty: 'Noch kein Browser-Verlauf vorhanden', exp_hist_clear: 'Browser-Verlauf löschen',
+        src_all: 'Alle', src_mediathek: 'Mediathek', src_youtube: 'YouTube', src_playlists: 'Playlists',
+        src_open_yt: 'Auf YouTube-Seite öffnen',
+        batch_select: 'Auswählen', batch_all: 'Alle', batch_download: 'Herunterladen',
+        player_miniplayer: 'Miniplayer', player_trailer: 'Trailer', player_close_trailer: 'Trailer schließen',
+        player_pip: 'PiP', abos_ph: 'Suchbegriff abonnieren, z.B. „Tatort“, „Weltspiegel“...'
     },
     en: {
         nav_home: 'Home', nav_start: 'Home', nav_history: 'History',
@@ -143,7 +195,59 @@ const I18N_STRINGS = {
         menu_title: 'Menu', menu_profile_sub: 'Switch profile • Backup',
         prof_active: 'Active', prof_active_long: 'Active Profile', prof_kids: 'Kids', prof_tap_switch: 'Tap to switch',
         sc_title: 'Keyboard Shortcuts', sc_playback: 'Playback', sc_nav: 'Navigation',
-        settings_language: 'Language', settings_language_desc: 'Interface language of StreamHub'
+        opt_all_channels: 'All Channels', opt_all_genres: 'All Genres', opt_all_lengths: 'All Lengths',
+        opt_newest: 'Newest first', opt_by_len: 'By Length', opt_alpha: 'Alphabetical', opt_episodes: 'By Episodes',
+        opt_player_int: 'Built-in Player', opt_player_ext: 'External Player (VLC, etc.)',
+        epg_remaining: 'Left', epg_next: 'Next', epg_none: 'No EPG available', epg_tomorrow: 'Tomorrow', epg_loading: 'Loading TV guide…',
+        unit_hrs: 'hrs', unit_min: 'min', unit_day: 'day', unit_days: 'days',
+        date_today: 'Today', date_yesterday: 'Yesterday', date_days_ago: '{n} days ago',
+        ep_single: 'Episode', ep_plural: 'Episodes', series_lbl: 'Series',
+        stats_empty: 'No data available yet', dl_done_lbl: 'Completed', dl_err_lbl: 'Error', dl_load_lbl: 'Loading…',
+        dur_5: 'Over 5 min', dur_15: 'Over 15 min', dur_30: 'Over 30 min', dur_60: 'Over 1 hour', dur_90: 'Over 1.5 hours',
+        gen_doc: 'Documentary', gen_mov: 'Feature Film', gen_ser: 'Series', gen_cri: 'Crime', gen_news: 'News',
+        gen_ent: 'Entertainment', gen_kids: 'Kids', gen_cult: 'Culture', gen_mus: 'Music',
+        thm_dark: 'Default Dark', thm_amoled: 'AMOLED Black', thm_cyber: 'Neon Cyberpunk', thm_emerald: 'Emerald Green',
+        thm_sunset: 'Sunset', thm_ocean: 'Ocean Blue', thm_purple: 'Midnight Purple', thm_light: 'Light', thm_sys: 'System / Dynamic (Android)',
+        rate_lbl: 'Rate', more_show: 'Show more', more_less: 'Show less',
+        wl_saved: 'Saved', lat_saved: 'Saved', sub_active: 'Subscribed',
+        qual_normal: 'Standard', qual_low: 'Low', zoom_fill: 'Fill',
+        set_tmdb_desc: 'Get a free key at themoviedb.org/settings/api to enable series posters. Without a key, all other features still work normally.',
+        set_tmdb_ph: 'Key from themoviedb.org...',
+        set_profiles_desc: 'Manage separate profiles for family, kids or different interests (watchlist, history and playlists are stored per profile).',
+        set_backup_desc: 'Back up your favorites, watchlists and settings to a JSON file or transfer them to your phone/tablet without an online account.',
+        set_version_installed: 'Version {v} is installed.',
+        prof_tap_activate: 'Tap to activate',
+        prof_edit_title: 'Edit profile',
+        prof_create_title: 'Create new profile',
+        prof_name_lbl: 'Profile name',
+        prof_name_ph: 'e.g. Family, Kids, Docs...',
+        prof_avatar_lbl: 'Choose avatar',
+        prof_kids_lbl: 'Kids profile (focus on age-appropriate content)',
+        pl_created: 'Playlist “{title}” created',
+        pl_det_empty_p: 'Press and hold a video on the home page to add it to this playlist.',
+        pl_empty_p: 'You have not created any playlists yet. Click “New Playlist” or press and hold a video.',
+        lat_empty_p: 'Click the clock icon on a video or press and hold it to save it for later.',
+        loc_sort_name: 'By Name', loc_sort_size: 'By Size', loc_sort_date: 'By Date',
+        settings_language: 'Language', settings_language_desc: 'Interface language of StreamHub',
+        nav_explore: 'YouTube / Browser',
+        exp_title: 'YouTube / NewPipe / Browser',
+        exp_tab_yt: 'YouTube', exp_tab_np: 'NewPipe / Piped', exp_tab_browser: 'Browser',
+        exp_yt_ph: 'Search YouTube or paste video link…',
+        exp_search_btn: 'Search', exp_history: 'History', exp_ext_btn: 'NewPipe / External',
+        exp_playlists: 'Playlists', exp_videos: 'Videos', exp_pl_back: 'Back to results',
+        exp_yt_empty_h: 'Search YouTube',
+        exp_yt_empty_p: 'Enter a search term or YouTube link — videos & playlists are shown clearly',
+        exp_np_ph: 'NewPipe / Piped search or YouTube URL…',
+        exp_np_open: 'Open in NewPipe',
+        exp_np_banner: 'Ad-free streaming via Piped/Invidious or open directly in the NewPipe app.',
+        exp_br_ph: 'Enter URL or search term…',
+        exp_br_go: 'Go', exp_br_hist: 'History', exp_br_hist_title: 'Browser history',
+        exp_hist_empty: 'No browser history yet', exp_hist_clear: 'Clear browser history',
+        src_all: 'All', src_mediathek: 'Media Library', src_youtube: 'YouTube', src_playlists: 'Playlists',
+        src_open_yt: 'Open on YouTube page',
+        batch_select: 'Select', batch_all: 'All', batch_download: 'Download',
+        player_miniplayer: 'Miniplayer', player_trailer: 'Trailer', player_close_trailer: 'Close trailer',
+        player_pip: 'PiP', abos_ph: 'Subscribe to search term, e.g. "Tatort", "Documentary"...'
     },
     fr: {
         nav_home: 'Accueil', nav_start: 'Accueil', nav_history: 'Historique',
@@ -207,7 +311,59 @@ const I18N_STRINGS = {
         menu_title: 'Menu', menu_profile_sub: 'Changer de profil • Sauvegarde',
         prof_active: 'Actif', prof_active_long: 'Profil actif', prof_kids: 'Enfants', prof_tap_switch: 'Appuyer pour changer',
         sc_title: 'Raccourcis clavier', sc_playback: 'Lecture', sc_nav: 'Navigation',
-        settings_language: 'Langue', settings_language_desc: 'Langue de l’interface StreamHub'
+        opt_all_channels: 'Toutes les chaînes', opt_all_genres: 'Tous les genres', opt_all_lengths: 'Toutes les durées',
+        opt_newest: 'Plus récents', opt_by_len: 'Par durée', opt_alpha: 'Alphabétique', opt_episodes: 'Par épisodes',
+        opt_player_int: 'Lecteur intégré', opt_player_ext: 'Lecteur externe (VLC, etc.)',
+        epg_remaining: 'Reste', epg_next: 'Ensuite', epg_none: 'Aucun guide TV', epg_tomorrow: 'Demain', epg_loading: 'Chargement du guide…',
+        unit_hrs: 'h', unit_min: 'min', unit_day: 'jour', unit_days: 'jours',
+        date_today: 'Aujourd’hui', date_yesterday: 'Hier', date_days_ago: 'Il y a {n} jours',
+        ep_single: 'Épisode', ep_plural: 'Épisodes', series_lbl: 'Série',
+        stats_empty: 'Aucune donnée disponible', dl_done_lbl: 'Terminé', dl_err_lbl: 'Erreur', dl_load_lbl: 'Chargement…',
+        dur_5: 'Plus de 5 min', dur_15: 'Plus de 15 min', dur_30: 'Plus de 30 min', dur_60: 'Plus d’1 heure', dur_90: 'Plus d’1h30',
+        gen_doc: 'Documentaire', gen_mov: 'Film', gen_ser: 'Série', gen_cri: 'Policier', gen_news: 'Actualités',
+        gen_ent: 'Divertissement', gen_kids: 'Enfants', gen_cult: 'Culture', gen_mus: 'Musique',
+        thm_dark: 'Sombre par défaut', thm_amoled: 'Noir AMOLED', thm_cyber: 'Néon Cyberpunk', thm_emerald: 'Émeraude',
+        thm_sunset: 'Coucher de soleil', thm_ocean: 'Bleu Océan', thm_purple: 'Violet Minuit', thm_light: 'Clair', thm_sys: 'Système / Dynamique (Android)',
+        rate_lbl: 'Noter', more_show: 'Voir plus', more_less: 'Voir moins',
+        wl_saved: 'Enregistré', lat_saved: 'Enregistré', sub_active: 'Abonné',
+        qual_normal: 'Standard', qual_low: 'Basse', zoom_fill: 'Remplir',
+        set_tmdb_desc: 'Obtenez une clé gratuite sur themoviedb.org/settings/api pour activer les affiches de séries. Sans clé, toutes les autres fonctions restent actives.',
+        set_tmdb_ph: 'Clé de themoviedb.org...',
+        set_profiles_desc: 'Gérez des profils séparés pour la famille, les enfants ou vos centres d’intérêt (liste, historique et playlists séparés).',
+        set_backup_desc: 'Sauvegardez vos favoris, listes et paramètres dans un fichier JSON ou transférez-les sur mobile/tablette sans compte en ligne.',
+        set_version_installed: 'La version {v} est installée.',
+        prof_tap_activate: 'Appuyer pour activer',
+        prof_edit_title: 'Modifier le profil',
+        prof_create_title: 'Créer un profil',
+        prof_name_lbl: 'Nom du profil',
+        prof_name_ph: 'ex. Famille, Enfants, Docus...',
+        prof_avatar_lbl: 'Choisir un avatar',
+        prof_kids_lbl: 'Profil Enfants (contenu adapté à l’âge)',
+        pl_created: 'Playlist « {title} » créée',
+        pl_det_empty_p: 'Maintenez une vidéo sur l’accueil pour l’ajouter à cette playlist.',
+        pl_empty_p: 'Vous n’avez pas encore de playlist. Cliquez sur « Nouvelle playlist » ou maintenez une vidéo.',
+        lat_empty_p: 'Cliquez sur l’icône horloge d’une vidéo ou maintenez-la pour la regarder plus tard.',
+        loc_sort_name: 'Par nom', loc_sort_size: 'Par taille', loc_sort_date: 'Par date',
+        settings_language: 'Langue', settings_language_desc: 'Langue de l’interface StreamHub',
+        nav_explore: 'YouTube / Navigateur',
+        exp_title: 'YouTube / NewPipe / Navigateur',
+        exp_tab_yt: 'YouTube', exp_tab_np: 'NewPipe / Piped', exp_tab_browser: 'Navigateur',
+        exp_yt_ph: 'Rechercher sur YouTube ou coller un lien…',
+        exp_search_btn: 'Rechercher', exp_history: 'Historique', exp_ext_btn: 'NewPipe / Externe',
+        exp_playlists: 'Playlists', exp_videos: 'Vidéos', exp_pl_back: 'Retour aux résultats',
+        exp_yt_empty_h: 'Rechercher sur YouTube',
+        exp_yt_empty_p: 'Saisissez un terme ou un lien YouTube — vidéos et playlists s’affichent clairement',
+        exp_np_ph: 'Recherche NewPipe / Piped ou URL YouTube…',
+        exp_np_open: 'Dans NewPipe',
+        exp_np_banner: 'Streaming sans pub via Piped/Invidious ou ouverture directe dans l’application NewPipe.',
+        exp_br_ph: 'Entrer une URL ou une recherche…',
+        exp_br_go: 'Aller', exp_br_hist: 'Historique', exp_br_hist_title: 'Historique du navigateur',
+        exp_hist_empty: 'Aucun historique de navigation', exp_hist_clear: 'Effacer l’historique',
+        src_all: 'Tout', src_mediathek: 'Médiathèque', src_youtube: 'YouTube', src_playlists: 'Playlists',
+        src_open_yt: 'Ouvrir dans l’onglet YouTube',
+        batch_select: 'Sélectionner', batch_all: 'Tout', batch_download: 'Télécharger',
+        player_miniplayer: 'Mini-lecteur', player_trailer: 'Bande-annonce', player_close_trailer: 'Fermer la bande-annonce',
+        player_pip: 'PiP', abos_ph: 'S’abonner à un terme, ex. « ARTE », « Documentaire »...'
     },
     es: {
         nav_home: 'Inicio', nav_start: 'Inicio', nav_history: 'Historial',
@@ -271,7 +427,59 @@ const I18N_STRINGS = {
         menu_title: 'Menú', menu_profile_sub: 'Cambiar perfil • Copia',
         prof_active: 'Activo', prof_active_long: 'Perfil activo', prof_kids: 'Infantil', prof_tap_switch: 'Toca para cambiar',
         sc_title: 'Atajos de teclado', sc_playback: 'Reproducción', sc_nav: 'Navegación',
-        settings_language: 'Idioma', settings_language_desc: 'Idioma de la interfaz de StreamHub'
+        opt_all_channels: 'Todos los canales', opt_all_genres: 'Todos los géneros', opt_all_lengths: 'Todas las duraciones',
+        opt_newest: 'Más recientes', opt_by_len: 'Por duración', opt_alpha: 'Alfabético', opt_episodes: 'Por episodios',
+        opt_player_int: 'Reproductor integrado', opt_player_ext: 'Reproductor externo (VLC, etc.)',
+        epg_remaining: 'Quedan', epg_next: 'Siguiente', epg_none: 'Sin guía TV', epg_tomorrow: 'Mañana', epg_loading: 'Cargando guía…',
+        unit_hrs: 'h', unit_min: 'min', unit_day: 'día', unit_days: 'días',
+        date_today: 'Hoy', date_yesterday: 'Ayer', date_days_ago: 'Hace {n} días',
+        ep_single: 'Episodio', ep_plural: 'Episodios', series_lbl: 'Serie',
+        stats_empty: 'Aún no hay datos', dl_done_lbl: 'Completado', dl_err_lbl: 'Error', dl_load_lbl: 'Cargando…',
+        dur_5: 'Más de 5 min', dur_15: 'Más de 15 min', dur_30: 'Más de 30 min', dur_60: 'Más de 1 hora', dur_90: 'Más de 1,5 horas',
+        gen_doc: 'Documental', gen_mov: 'Película', gen_ser: 'Serie', gen_cri: 'Crimen', gen_news: 'Noticias',
+        gen_ent: 'Entretenimiento', gen_kids: 'Infantil', gen_cult: 'Cultura', gen_mus: 'Música',
+        thm_dark: 'Oscuro estándar', thm_amoled: 'Negro AMOLED', thm_cyber: 'Neón Cyberpunk', thm_emerald: 'Verde Esmeralda',
+        thm_sunset: 'Atardecer', thm_ocean: 'Azul Océano', thm_purple: 'Púrpura Medianoche', thm_light: 'Claro', thm_sys: 'Sistema / Dinámico (Android)',
+        rate_lbl: 'Valorar', more_show: 'Ver más', more_less: 'Ver menos',
+        wl_saved: 'Guardado', lat_saved: 'Guardado', sub_active: 'Suscrito',
+        qual_normal: 'Normal', qual_low: 'Baja', zoom_fill: 'Rellenar',
+        set_tmdb_desc: 'Obtén una clave gratuita en themoviedb.org/settings/api para activar pósteres de series. Sin clave, el resto funciona normalmente.',
+        set_tmdb_ph: 'Clave de themoviedb.org...',
+        set_profiles_desc: 'Gestiona perfiles separados para familia, niños o distintos intereses (listas, historial y playlists por perfil).',
+        set_backup_desc: 'Guarda tus favoritos, listas y ajustes en un archivo JSON o transfiérelos a tu móvil/tablet sin cuenta online.',
+        set_version_installed: 'La versión {v} está instalada.',
+        prof_tap_activate: 'Toca para activar',
+        prof_edit_title: 'Editar perfil',
+        prof_create_title: 'Crear nuevo perfil',
+        prof_name_lbl: 'Nombre del perfil',
+        prof_name_ph: 'ej. Familia, Niños, Docus...',
+        prof_avatar_lbl: 'Elegir avatar',
+        prof_kids_lbl: 'Perfil infantil (contenido apto para niños)',
+        pl_created: 'Lista “{title}” creada',
+        pl_det_empty_p: 'Mantén pulsado un vídeo en inicio para añadirlo a esta lista.',
+        pl_empty_p: 'Aún no tienes listas. Pulsa «Nueva lista» o mantén pulsado un vídeo.',
+        lat_empty_p: 'Pulsa el icono del reloj en un vídeo o mantenlo pulsado para verlo más tarde.',
+        loc_sort_name: 'Por nombre', loc_sort_size: 'Por tamaño', loc_sort_date: 'Por fecha',
+        settings_language: 'Idioma', settings_language_desc: 'Idioma de la interfaz de StreamHub',
+        nav_explore: 'YouTube / Navegador',
+        exp_title: 'YouTube / NewPipe / Navegador',
+        exp_tab_yt: 'YouTube', exp_tab_np: 'NewPipe / Piped', exp_tab_browser: 'Navegador',
+        exp_yt_ph: 'Buscar en YouTube o pegar enlace…',
+        exp_search_btn: 'Buscar', exp_history: 'Historial', exp_ext_btn: 'NewPipe / Externo',
+        exp_playlists: 'Listas', exp_videos: 'Vídeos', exp_pl_back: 'Volver a resultados',
+        exp_yt_empty_h: 'Buscar en YouTube',
+        exp_yt_empty_p: 'Introduce un término o enlace de YouTube — vídeos y listas se muestran ordenados',
+        exp_np_ph: 'Búsqueda NewPipe / Piped o URL de YouTube…',
+        exp_np_open: 'En NewPipe',
+        exp_np_banner: 'Streaming sin anuncios vía Piped/Invidious o abrir directamente en la app NewPipe.',
+        exp_br_ph: 'Introduce URL o búsqueda…',
+        exp_br_go: 'Ir', exp_br_hist: 'Historial', exp_br_hist_title: 'Historial del navegador',
+        exp_hist_empty: 'Aún no hay historial del navegador', exp_hist_clear: 'Borrar historial',
+        src_all: 'Todo', src_mediathek: 'Mediateca', src_youtube: 'YouTube', src_playlists: 'Listas',
+        src_open_yt: 'Abrir en la página de YouTube',
+        batch_select: 'Seleccionar', batch_all: 'Todo', batch_download: 'Descargar',
+        player_miniplayer: 'Miniplayer', player_trailer: 'Tráiler', player_close_trailer: 'Cerrar tráiler',
+        player_pip: 'PiP', abos_ph: 'Suscribirse a término, p. ej. «Documental»...'
     },
     it: {
         nav_home: 'Home', nav_start: 'Home', nav_history: 'Cronologia',
@@ -335,7 +543,59 @@ const I18N_STRINGS = {
         menu_title: 'Menu', menu_profile_sub: 'Cambia profilo • Backup',
         prof_active: 'Attivo', prof_active_long: 'Profilo attivo', prof_kids: 'Bambini', prof_tap_switch: 'Tocca per cambiare',
         sc_title: 'Scorciatoie da tastiera', sc_playback: 'Riproduzione', sc_nav: 'Navigazione',
-        settings_language: 'Lingua', settings_language_desc: 'Lingua dell’interfaccia StreamHub'
+        opt_all_channels: 'Tutti i canali', opt_all_genres: 'Tutti i generi', opt_all_lengths: 'Tutte le durate',
+        opt_newest: 'Più recenti', opt_by_len: 'Per durata', opt_alpha: 'Alfabetico', opt_episodes: 'Per episodi',
+        opt_player_int: 'Lettore integrato', opt_player_ext: 'Lettore esterno (VLC, etc.)',
+        epg_remaining: 'Mancano', epg_next: 'Dopo', epg_none: 'Nessuna guida TV', epg_tomorrow: 'Domani', epg_loading: 'Caricamento guida…',
+        unit_hrs: 'h', unit_min: 'min', unit_day: 'giorno', unit_days: 'giorni',
+        date_today: 'Oggi', date_yesterday: 'Ieri', date_days_ago: '{n} giorni fa',
+        ep_single: 'Episodio', ep_plural: 'Episodi', series_lbl: 'Serie',
+        stats_empty: 'Nessun dato disponibile', dl_done_lbl: 'Completato', dl_err_lbl: 'Errore', dl_load_lbl: 'Caricamento…',
+        dur_5: 'Oltre 5 min', dur_15: 'Oltre 15 min', dur_30: 'Oltre 30 min', dur_60: 'Oltre 1 ora', dur_90: 'Oltre 1,5 ore',
+        gen_doc: 'Documentario', gen_mov: 'Film', gen_ser: 'Serie', gen_cri: 'Giallo/Crime', gen_news: 'Notizie',
+        gen_ent: 'Intrattenimento', gen_kids: 'Bambini', gen_cult: 'Cultura', gen_mus: 'Musica',
+        thm_dark: 'Scuro predefinito', thm_amoled: 'Nero AMOLED', thm_cyber: 'Neon Cyberpunk', thm_emerald: 'Verde Smeraldo',
+        thm_sunset: 'Tramonto', thm_ocean: 'Blu Oceano', thm_purple: 'Viola Mezzanotte', thm_light: 'Chiaro', thm_sys: 'Sistema / Dinamico (Android)',
+        rate_lbl: 'Valuta', more_show: 'Mostra altro', more_less: 'Mostra meno',
+        wl_saved: 'Salvato', lat_saved: 'Salvato', sub_active: 'Iscritto',
+        qual_normal: 'Normale', qual_low: 'Bassa', zoom_fill: 'Riempi',
+        set_tmdb_desc: 'Ottieni una chiave gratuita su themoviedb.org/settings/api per abilitare i poster delle serie. Senza chiave, tutto il resto funziona comunque.',
+        set_tmdb_ph: 'Chiave da themoviedb.org...',
+        set_profiles_desc: 'Gestisci profili separati per famiglia, bambini o interessi diversi (liste, cronologia e playlist separate per profilo).',
+        set_backup_desc: 'Salva preferiti, liste e impostazioni in un file JSON o trasferiscili su smartphone/tablet senza account online.',
+        set_version_installed: 'Versione {v} installata.',
+        prof_tap_activate: 'Tocca per attivare',
+        prof_edit_title: 'Modifica profilo',
+        prof_create_title: 'Crea nuovo profilo',
+        prof_name_lbl: 'Nome profilo',
+        prof_name_ph: 'es. Famiglia, Bambini, Doc...',
+        prof_avatar_lbl: 'Scegli avatar',
+        prof_kids_lbl: 'Profilo Bambini (contenuti adatti all’età)',
+        pl_created: 'Playlist “{title}” creata',
+        pl_det_empty_p: 'Tieni premuto un video nella home per aggiungerlo a questa playlist.',
+        pl_empty_p: 'Non hai ancora creato playlist. Clicca su “Nuova playlist” o tieni premuto un video.',
+        lat_empty_p: 'Clicca sull’icona dell’orologio su un video o tienilo premuto per salvarlo per dopo.',
+        loc_sort_name: 'Per nome', loc_sort_size: 'Per dimensione', loc_sort_date: 'Per data',
+        settings_language: 'Lingua', settings_language_desc: 'Lingua dell’interfaccia StreamHub',
+        nav_explore: 'YouTube / Browser',
+        exp_title: 'YouTube / NewPipe / Browser',
+        exp_tab_yt: 'YouTube', exp_tab_np: 'NewPipe / Piped', exp_tab_browser: 'Browser',
+        exp_yt_ph: 'Cerca su YouTube o incolla link…',
+        exp_search_btn: 'Cerca', exp_history: 'Cronologia', exp_ext_btn: 'NewPipe / Esterno',
+        exp_playlists: 'Playlist', exp_videos: 'Video', exp_pl_back: 'Torna ai risultati',
+        exp_yt_empty_h: 'Cerca su YouTube',
+        exp_yt_empty_p: 'Inserisci un termine o link YouTube — video e playlist appaiono in modo ordinato',
+        exp_np_ph: 'Ricerca NewPipe / Piped o URL YouTube…',
+        exp_np_open: 'In NewPipe',
+        exp_np_banner: 'Streaming senza pubblicità tramite Piped/Invidious o apertura diretta nell’app NewPipe.',
+        exp_br_ph: 'Inserisci URL o ricerca…',
+        exp_br_go: 'Vai', exp_br_hist: 'Cronologia', exp_br_hist_title: 'Cronologia browser',
+        exp_hist_empty: 'Nessuna cronologia browser presente', exp_hist_clear: 'Cancella cronologia',
+        src_all: 'Tutti', src_mediathek: 'Mediateca', src_youtube: 'YouTube', src_playlists: 'Playlist',
+        src_open_yt: 'Apri nella pagina YouTube',
+        batch_select: 'Seleziona', batch_all: 'Tutti', batch_download: 'Scarica',
+        player_miniplayer: 'Miniplayer', player_trailer: 'Trailer', player_close_trailer: 'Chiudi trailer',
+        player_pip: 'PiP', abos_ph: 'Iscriviti a un termine, es. «Documentario»...'
     }
 };
 
@@ -370,6 +630,7 @@ function applyLanguage(lang) {
         local: 'nav_local',
         stats: 'nav_stats',
         downloads: 'nav_downloads',
+        explore: 'nav_explore',
         settings: 'nav_settings'
     };
     Object.entries(mapSidebar).forEach(([page, key]) => {
@@ -431,6 +692,7 @@ function applyLanguage(lang) {
     setH2Text('#localPage .section-header h2', 'nav_local');
     setH2Text('#statsPage .section-header h2', 'nav_stats');
     setH2Text('#downloadsPage .section-header h2', 'nav_downloads');
+    setH2Text('#explorePage .section-header h2', 'exp_title');
     setH2Text('#settingsPage .section-header h2', 'nav_settings');
 
     // Statistik-Labels
@@ -501,7 +763,7 @@ function applyLanguage(lang) {
     const fBottom = document.querySelector('footer.footer .footer-bottom p');
     if (fBottom) {
         const verSpan = fBottom.querySelector('[data-app-version]');
-        fBottom.innerHTML = `StreamHub ${verSpan ? verSpan.outerHTML : 'v3.0.9'} &bull; ${t('footer_copyright')}`;
+        fBottom.innerHTML = `StreamHub ${verSpan ? verSpan.outerHTML : 'v3.1.1'} &bull; ${t('footer_copyright')}`;
     }
 
     // Settings Page (#settingsPage)
@@ -546,42 +808,103 @@ function applyLanguage(lang) {
         impLbl.innerHTML = `<i class="fas fa-file-import"></i> ${t('set_import_backup')}`;
         if (inp) impLbl.appendChild(inp);
     }
+    if (setSecs[2]) {
+        const tmdbInp = document.getElementById('settingTmdbKey');
+        if (tmdbInp) tmdbInp.placeholder = t('set_tmdb_ph');
+        const tmdbDesc = setSecs[2].querySelector('.setting-description');
+        if (tmdbDesc) tmdbDesc.textContent = t('set_tmdb_desc');
+    }
     if (setSecs[3]) {
         const lbls = setSecs[3].querySelectorAll('.setting-item > label');
         if (lbls[0]) lbls[0].textContent = t('set_user_profiles');
         if (lbls[1]) lbls[1].textContent = t('set_backup');
+        const descs = setSecs[3].querySelectorAll('.setting-description');
+        if (descs[0]) descs[0].textContent = t('set_profiles_desc');
+        if (descs[1]) descs[1].textContent = t('set_backup_desc');
     }
     if (setSecs[4]) {
         const desc = setSecs[4].querySelector('.setting-description');
         if (desc) desc.textContent = t('set_clear_cache_desc');
     }
+    const updTxt = document.getElementById('updateStatusText');
+    if (updTxt) {
+        const vStr = (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '3.1.1');
+        updTxt.innerHTML = t('set_version_installed').replace('{v}', `<strong id="updateCurrentVersion">${vStr}</strong>`);
+    }
 
     // About Card in Settings
     const aboutDesc = document.querySelector('.settings-about-card .about-app-desc, .settings-about-card p');
     if (aboutDesc) aboutDesc.textContent = t('about_desc');
-    setBtnIcon('aboutInfoBtn', 'about_app');
-    setBtnIcon('aboutPrivacyBtn', 'about_privacy');
-    setBtnIcon('aboutShortcutsBtn', 'about_shortcuts');
-    setBtnIcon('aboutGithubBtn', 'about_source');
+    setBtnIcon('settingsAboutBtn', 'about_app');
+    setBtnIcon('settingsPrivacyBtn', 'about_privacy');
+    setBtnIcon('settingsShortcutsBtn', 'about_shortcuts');
+    setBtnIcon('settingsGithubBtn', 'about_source');
 
-    // Watchlist, Abos, Downloads, History, Live, Local, WatchLater, Playlists
-    setBtnIcon('clearWatchlist', 'wl_clear');
+    // Watchlist, Abos, Downloads, Explore, History, Live, Local, WatchLater, Playlists
+    setBtnIcon('clearWatchlistBtn', 'wl_clear');
     setSpan('#watchlistEmpty h3', 'wl_empty_h');
     setSpan('#watchlistEmpty p', 'wl_empty_p');
     setH2Text('#abosPage .section-header h2', 'abos_title');
-    setBtnIcon('addAboBtn', 'abos_btn');
+    setBtnIcon('aboAddBtn', 'abos_btn');
+    const aboInp = document.getElementById('aboSearchInput');
+    if (aboInp) aboInp.placeholder = t('abos_ph');
     setSpan('#abosEmpty h3', 'abos_empty_h');
     setSpan('#abosEmpty p', 'abos_empty_p');
-    setBtnIcon('clearCompletedDownloadsBtn', 'dl_clear_done');
-    setBtnIcon('openDownloadsFolderBtn', 'dl_open_dir');
+    // Explore Page (YouTube / NewPipe / Browser)
+    const expTabYt = document.querySelector('#explorePage .explore-tab[data-explore-tab="youtube"]');
+    const expTabNp = document.querySelector('#explorePage .explore-tab[data-explore-tab="newpipe"]');
+    const expTabBr = document.querySelector('#explorePage .explore-tab[data-explore-tab="browser"]');
+    if (expTabYt) expTabYt.innerHTML = `<i class="fab fa-youtube"></i> ${t('exp_tab_yt')}`;
+    if (expTabNp) expTabNp.innerHTML = `<i class="fas fa-shield-alt"></i> ${t('exp_tab_np')}`;
+    if (expTabBr) expTabBr.innerHTML = `<i class="fas fa-compass"></i> ${t('exp_tab_browser')}`;
+    const ytInp = document.getElementById('ytSearchInput');
+    if (ytInp) ytInp.placeholder = t('exp_yt_ph');
+    setBtnIcon('ytSearchBtn', 'exp_search_btn');
+    const ytExtBtnEl = document.getElementById('ytOpenNewpipeBtn');
+    if (ytExtBtnEl) ytExtBtnEl.title = t('exp_ext_btn');
+    setBtnIcon('ytPlaylistBackBtn', 'exp_pl_back');
+    const ytPlH3 = document.querySelector('#ytPlaylistsSection h3');
+    if (ytPlH3) ytPlH3.innerHTML = `<i class="fas fa-list-ul"></i> ${t('exp_playlists')}`;
+    const ytVH3 = document.getElementById('ytVideosHeading');
+    if (ytVH3) ytVH3.innerHTML = `<i class="fas fa-play-circle"></i> ${t('exp_videos')}`;
+    setSpan('#ytEmptyState h3', 'exp_yt_empty_h');
+    setSpan('#ytEmptyState p', 'exp_yt_empty_p');
+    const npInpEl = document.getElementById('npSearchInput');
+    if (npInpEl) npInpEl.placeholder = t('exp_np_ph');
+    setBtnIcon('npSearchBtn', 'exp_search_btn');
+    setBtnIcon('npOpenAppBtn', 'exp_np_open');
+    setSpan('#exploreNewpipePanel .explore-info-banner span', 'exp_np_banner');
+    const brInpEl = document.getElementById('browserUrlInput');
+    if (brInpEl) brInpEl.placeholder = t('exp_br_ph');
+    setBtnIcon('browserGoBtn', 'exp_br_go');
+    setBtnIcon('browserHistoryBtn', 'exp_br_hist');
+    if (typeof window._refreshExploreHistory === 'function') window._refreshExploreHistory();
+    // Search Source Tabs & Integrated YouTube strip
+    const setSrcTab = (src, icon, key) => {
+        const btn = document.querySelector(`#searchSourceTabs .source-tab[data-source="${src}"]`);
+        if (!btn) return;
+        const badge = btn.querySelector('.src-count');
+        btn.innerHTML = `${icon ? icon + ' ' : ''}${t(key)}${badge ? ' ' + badge.outerHTML : ''}`;
+    };
+    setSrcTab('all', '', 'src_all');
+    setSrcTab('mediathek', '', 'src_mediathek');
+    setSrcTab('youtube', '<i class="fab fa-youtube" style="color:#ef4444;"></i>', 'src_youtube');
+    setSrcTab('playlists', '<i class="fas fa-list-ul"></i>', 'src_playlists');
+    setSpan('#ytIntegratedMoreBtn', 'src_open_yt');
+    // Batch download bar
+    setBtnIcon('batchSelectAllBtn', 'batch_all');
+    setBtnIcon('batchDownloadStartBtn', 'batch_download');
+    if (typeof window._syncFloatingBatchBtn === 'function') window._syncFloatingBatchBtn();
+    setBtnIcon('clearCompletedBtn', 'dl_clear_done');
+    setBtnIcon('openDownloadFolderBtn', 'dl_open_dir');
     const dlTabAct = document.querySelector('#downloadsPage .dl-tab[data-tab="active"]');
     const dlTabDone = document.querySelector('#downloadsPage .dl-tab[data-tab="completed"]');
     if (dlTabAct) { const b = dlTabAct.querySelector('span'); dlTabAct.innerHTML = `${t('dl_active')} ${b ? b.outerHTML : ''}`; }
     if (dlTabDone) { const b = dlTabDone.querySelector('span'); dlTabDone.innerHTML = `${t('dl_done')} ${b ? b.outerHTML : ''}`; }
-    setSpan('#downloadsActiveEmpty h3', 'dl_empty_act_h');
-    setSpan('#downloadsActiveEmpty p', 'dl_empty_act_p');
-    setSpan('#downloadsCompletedEmpty h3', 'dl_empty_done_h');
-    setSpan('#downloadsCompletedEmpty p', 'dl_empty_done_p');
+    setSpan('#dlActiveEmpty h3', 'dl_empty_act_h');
+    setSpan('#dlActiveEmpty p', 'dl_empty_act_p');
+    setSpan('#dlCompletedEmpty h3', 'dl_empty_done_h');
+    setSpan('#dlCompletedEmpty p', 'dl_empty_done_p');
     setBtnIcon('historySelectToggleBtn', 'hist_select');
     setSpan('#clearHistory', 'hist_clear');
     const sh = document.getElementById('searchHistory');
@@ -595,21 +918,32 @@ function applyLanguage(lang) {
     setBtnIcon('scanLocalFolders', 'loc_rescan');
     setSpan('#localEmpty h3', 'loc_empty_h');
     setSpan('#localEmpty p', 'loc_empty_p');
-    setBtnIcon('backFromLocalFolder', 'btn_back');
-    setBtnIcon('backFromSeriesDetail', 'btn_back');
+    setBtnIcon('backToLocalFolders', 'btn_back');
+    setBtnIcon('backFromSeries', 'btn_back');
     setBtnIcon('backFromWatchLater', 'btn_back');
     setBtnIcon('clearWatchLaterBtn', 'lat_clear');
     setSpan('#watchLaterEmpty h3', 'lat_empty_h');
+    setSpan('#watchLaterEmpty p', 'lat_empty_p');
     setBtnIcon('backFromPlaylists', 'btn_back');
     setBtnIcon('createPlaylistNavBtn', 'pl_new');
     setSpan('#playlistsEmpty h3', 'pl_empty_h');
+    setSpan('#playlistsEmpty p', 'pl_empty_p');
     setBtnIcon('backFromPlaylistDetail', 'btn_back');
     setSpan('#playlistDetailEmpty h3', 'pl_det_empty_h');
+    setSpan('#playlistDetailEmpty p', 'pl_det_empty_p');
 
-    // Home Sort Pills & Player Labels & Modals
-    setSpan('.sort-pill[data-sort="relevance"]', 'sort_rel');
-    setSpan('.sort-pill[data-sort="date"]', 'sort_date');
-    setSpan('.sort-pill[data-sort="duration"]', 'sort_dur');
+    // Home Sort Buttons & Player Labels & Modals
+    setBtnIcon('miniplayerActionBtn', 'player_miniplayer');
+    setBtnIcon('pipBtn', 'player_pip');
+    setBtnIcon('trailerBtn', 'player_trailer');
+    setBtnIcon('closeTrailerBtn', 'player_close_trailer');
+    const setSortBtn = (sort, icon, key) => {
+        const b = document.querySelector(`#sortButtons .sort-btn[data-sort="${sort}"]`);
+        if (b) b.innerHTML = `<i class="fas ${icon}"></i> ${t(key)}`;
+    };
+    setSortBtn('relevanz', 'fa-star', 'sort_rel');
+    setSortBtn('datum', 'fa-calendar-alt', 'sort_date');
+    setSortBtn('dauer', 'fa-clock', 'sort_dur');
     setBtnIcon('modalSeriesBtn', 'pl_to_series');
     setBtnIcon('fullscreenBtn', 'pl_fs');
     setBtnIcon('downloadBtn', 'pl_dl');
@@ -632,7 +966,13 @@ function applyLanguage(lang) {
     setSpan('#modalShowLastBackupBtn span', 'prof_last_backup');
     setSpan('#modalImportBackupLabel span', 'prof_import');
     setSpan('#cancelProfileEditBtn', 'btn_cancel');
-    setSpan('#saveProfileEditBtn', 'set_save');
+    setBtnIcon('saveProfileEditBtn', 'set_save');
+    const peLbls = document.querySelectorAll('#profileEditView .setting-item > label:not(.checkbox-label)');
+    if (peLbls[0]) peLbls[0].textContent = t('prof_name_lbl');
+    if (peLbls[1]) peLbls[1].textContent = t('prof_avatar_lbl');
+    const peNameInp = document.getElementById('profileNameInput');
+    if (peNameInp) peNameInp.placeholder = t('prof_name_ph');
+    setSpan('#profileEditView .checkbox-label span', 'prof_kids_lbl');
     setSpan('#cancelNewPlaylistBtn', 'btn_cancel');
     setSpan('#confirmNewPlaylistBtn', 'btn_create');
     const npH3 = document.querySelector('#newPlaylistModal h3');
@@ -644,7 +984,57 @@ function applyLanguage(lang) {
     if (menuH3) menuH3.innerHTML = `<i class="fas fa-bars"></i> ${t('menu_title')}`;
     setSpan('.h-profile-sub', 'menu_profile_sub');
     if (typeof renderProfilesGrid === 'function') renderProfilesGrid();
-    if (typeof renderSettingsProfiles === 'function') renderSettingsProfiles();
+    if (typeof renderProfileSettingsList === 'function') renderProfileSettingsList();
+
+    // Custom-Select Optionen übersetzen (.cust-select + <select>)
+    const setOpt = (targetId, val, key) => {
+        const text = t(key);
+        const opt = document.querySelector(`#${targetId} option[value="${val}"]`);
+        if (opt) opt.textContent = text;
+        const cOpt = document.querySelector(`.cust-select[data-target="${targetId}"] .cust-opt[data-value="${val}"]`);
+        if (cOpt) cOpt.textContent = text;
+    };
+    setOpt('channelFilter', '', 'opt_all_channels');
+    setOpt('genreFilter', '', 'opt_all_genres');
+    setOpt('durationFilter', '0', 'opt_all_lengths');
+    setOpt('sortFilter', 'date', 'opt_newest');
+    setOpt('sortFilter', 'duration', 'opt_by_len');
+    setOpt('sortFilter', 'title', 'opt_alpha');
+    setOpt('sortFilter', 'episode', 'opt_episodes');
+    setOpt('settingDefaultPlayer', 'internal', 'opt_player_int');
+    setOpt('settingDefaultPlayer', 'external', 'opt_player_ext');
+    setOpt('durationFilter', '5', 'dur_5');
+    setOpt('durationFilter', '15', 'dur_15');
+    setOpt('durationFilter', '30', 'dur_30');
+    setOpt('durationFilter', '60', 'dur_60');
+    setOpt('durationFilter', '90', 'dur_90');
+    setOpt('genreFilter', 'Dokumentation', 'gen_doc');
+    setOpt('genreFilter', 'Film', 'gen_mov');
+    setOpt('genreFilter', 'Serie', 'gen_ser');
+    setOpt('genreFilter', 'Krimi', 'gen_cri');
+    setOpt('genreFilter', 'Nachrichten', 'gen_news');
+    setOpt('genreFilter', 'Sport', 'cat_sport');
+    setOpt('genreFilter', 'Unterhaltung', 'gen_ent');
+    setOpt('genreFilter', 'Kinder', 'gen_kids');
+    setOpt('genreFilter', 'Kultur', 'gen_cult');
+    setOpt('genreFilter', 'Musik', 'gen_mus');
+    setOpt('settingTheme', 'dark', 'thm_dark');
+    setOpt('settingTheme', 'amoled', 'thm_amoled');
+    setOpt('settingTheme', 'cyberpunk', 'thm_cyber');
+    setOpt('settingTheme', 'emerald', 'thm_emerald');
+    setOpt('settingTheme', 'sunset', 'thm_sunset');
+    setOpt('settingTheme', 'ocean', 'thm_ocean');
+    setOpt('settingTheme', 'purple', 'thm_purple');
+    setOpt('settingTheme', 'light', 'thm_light');
+    setOpt('settingTheme', 'system', 'thm_sys');
+    setOpt('localSortBy', 'name', 'loc_sort_name');
+    setOpt('localSortBy', 'size', 'loc_sort_size');
+    setOpt('localSortBy', 'date', 'loc_sort_date');
+    if (typeof syncAllSelects === 'function') syncAllSelects();
+    if (typeof updateLiveCardsWithEPG === 'function') updateLiveCardsWithEPG();
+    if (typeof updateHomeLiveCardsWithEPG === 'function') updateHomeLiveCardsWithEPG();
+    if (typeof loadStatsPage === 'function') loadStatsPage();
+    if (typeof loadRecentlyWatched === 'function') loadRecentlyWatched();
     const scH3 = document.querySelector('#shortcutOverlay .shortcut-header h3');
     if (scH3) scH3.innerHTML = `<i class="fas fa-keyboard"></i> ${t('sc_title')}`;
     const scTitles = document.querySelectorAll('#shortcutOverlay .shortcut-group-title');
