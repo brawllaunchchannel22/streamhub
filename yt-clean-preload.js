@@ -6,7 +6,7 @@
 (function () {
     'use strict';
 
-    var AD_KEYS = ['adPlacements', 'playerAds', 'adSlots', 'adBreakHeartbeatParams'];
+    var AD_KEYS = ['adPlacements', 'playerAds', 'adSlots'];
 
     function stripAds(obj, depth) {
         if (!obj || typeof obj !== 'object' || depth > 4) return obj;
@@ -40,16 +40,18 @@
         });
     } catch (_) {}
 
-    // 2) Prune JSON.parse outputs that contain YouTube ad payloads
+    // 2) Fast-path JSON.parse pruning (only inspects strings that actually contain YouTube ad/player keys)
     try {
         var origParse = JSON.parse;
-        JSON.parse = function () {
+        JSON.parse = function (text) {
             var res = origParse.apply(this, arguments);
-            if (res && typeof res === 'object' && (
-                'adPlacements' in res || 'playerAds' in res || 'adSlots' in res ||
-                'playerResponse' in res || (res.playabilityStatus && res.streamingData)
+            if (typeof text === 'string' && text.length > 200 && (
+                text.indexOf('adPlacements') !== -1 ||
+                text.indexOf('playerAds') !== -1 ||
+                text.indexOf('adSlots') !== -1 ||
+                text.indexOf('playerResponse') !== -1
             )) {
-                stripAds(res, 0);
+                if (res && typeof res === 'object') stripAds(res, 0);
             }
             return res;
         };

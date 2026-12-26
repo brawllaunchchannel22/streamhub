@@ -546,6 +546,13 @@ function saveToRecentlyWatched(item) {
 
         recent.unshift({
             id:            item.id,
+            _uid:          item._uid,
+            _isYoutube:    Boolean(item._isYoutube || item.videoId),
+            videoId:       item.videoId || null,
+            thumbnail:     item.thumbnail || null,
+            url:           item.url || null,
+            views:         item.views || null,
+            durationText:  item.durationText || null,
             title:         item.title,
             channel:       item.channel,
             duration:      item.duration,
@@ -1912,7 +1919,8 @@ function _ensureElectronProgressListener() {
             progress: data.progress >= 0 ? data.progress : 0,
             bytesLoaded: data.bytesLoaded || 0,
             bytesTotal: data.bytesTotal || 0,
-            speed: data.speed || 0
+            speed: data.speed || 0,
+            ...(data.savePath ? { savePath: data.savePath } : {})
         });
     });
 }
@@ -1930,16 +1938,17 @@ function _processDownloadQueue() {
 }
 
 function _runDownloadTask(task) {
-    const { id, url, safeTitle, filename, folderPath, useSaveDialog } = task;
+    const { id, url, safeTitle, filename, folderPath, useSaveDialog, savePath } = task;
     _updateDl(id, { status: 'active', startedAt: Date.now() }, true);
 
     if (folderPath && window.electronAPI?.downloadVideoToFolder) {
         _ensureElectronProgressListener();
-        window.electronAPI.downloadVideoToFolder(url, safeTitle, folderPath, id)
+        const resumeOpts = savePath ? { savePath } : null;
+        window.electronAPI.downloadVideoToFolder(url, safeTitle, folderPath, id, resumeOpts)
             .then(res => {
                 _updateDl(id, res.success
-                    ? { status: 'completed', progress: 100, completedAt: Date.now(), speed: 0 }
-                    : { status: 'error', error: res.message || 'Fehler beim Download', speed: 0 }, true);
+                    ? { status: 'completed', progress: 100, completedAt: Date.now(), speed: 0, savePath: res.path || savePath || null }
+                    : { status: 'error', error: res.message || 'Fehler beim Download', speed: 0, savePath: res.path || savePath || null }, true);
                 _processDownloadQueue();
             })
             .catch(err => {
@@ -2029,7 +2038,10 @@ function _enqueueDownload(url, title, opts = {}) {
     const entry = {
         id, title: safeTitle, filename, url,
         status: 'queued', progress: 0, bytesLoaded: 0, bytesTotal: 0, speed: 0,
-        startedAt: Date.now(), completedAt: null, error: null, objectUrl: null
+        startedAt: Date.now(), completedAt: null, error: null, objectUrl: null,
+        folderPath: opts.folderPath || null,
+        savePath: opts.savePath || null,
+        useSaveDialog: Boolean(opts.useSaveDialog)
     };
 
     const list = _getDlList();
@@ -2043,6 +2055,54 @@ function _enqueueDownload(url, title, opts = {}) {
     });
     return id;
 }
+
+function _resumeInterruptedDownloadsOnStartup() {
+    const list = _getDlList();
+    const pending = list.filter(d => d && d.url && (d.status === 'active' || d.status === 'queued'));
+    if (pending.length === 0) return;
+
+    let resumedCount = 0;
+    let markedInterrupted = false;
+    for (const d of pending) {
+        d.speed = 0;
+        // Nur echte ordnerbasierte Electron-Downloads mit bekanntem Save-Path automatisch fortsetzen!
+        // Alte Einträge ohne folderPath/savePath dürfen KEINE Datei-Dialoge öffnen und NICHT die App einfrieren.
+        if (!d.folderPath || !d.savePath || !window.electronAPI?.downloadVideoToFolder) {
+            d.status = 'error';
+            d.error = typeof t === 'function' ? t('dl_interrupted') : 'Durch Neustart unterbrochen – erneut starten';
+            markedInterrupted = true;
+            continue;
+        }
+        d.status = 'queued';
+        if (!_dlPendingQueue.some(q => q.id === d.id)) {
+            _dlPendingQueue.push({
+                id: d.id,
+                url: d.url,
+                safeTitle: d.title || 'video',
+                filename: d.filename || `${d.title || 'video'}.mp4`,
+                folderPath: d.folderPath,
+                savePath: d.savePath,
+                useSaveDialog: false
+            });
+            resumedCount++;
+        }
+    }
+    _flushDlSave(true);
+    if (resumedCount > 0) {
+        console.log(`[Downloads] Resuming ${resumedCount} interrupted download(s) after restart`);
+        if (typeof showNotification === 'function') {
+            const msg = typeof t === 'function'
+                ? t('dl_resuming_count').replace('{n}', String(resumedCount))
+                : `⏬ ${resumedCount} Download(s) werden fortgesetzt…`;
+            showNotification(msg, 'info');
+        }
+        renderDownloadsPage();
+        _processDownloadQueue();
+    } else if (markedInterrupted) {
+        renderDownloadsPage();
+    }
+}
+if (typeof window !== 'undefined') window.resumeInterruptedDownloads = _resumeInterruptedDownloadsOnStartup;
 
 function startDownload(url, title) {
     _enqueueDownload(url, title, { useSaveDialog: Boolean(window.electronAPI?.downloadVideo) });
@@ -2792,10 +2852,84 @@ function initExplorePage() {
     let _lastYtSearchState = null;
     let _activePlaylistState = null;
 
+    const _parseYtDurationSeconds = (raw) => {
+        if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+        const s = String(raw || '').trim();
+        if (!s || !/^\d+(:\d{1,2}){1,2}$/.test(s)) return 0;
+        const parts = s.split(':').map(n => parseInt(n, 10) || 0);
+        if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+        return parts[0] * 60 + parts[1];
+    };
+
+    let _ytLoadTimer = null;
+    let _ytLoadSafetyTimer = null;
+    const _ytBar = () => document.getElementById('ytLoadingBar');
+    const _ytFill = () => document.getElementById('ytLoadingBarFill');
+    const startYtLoadingBar = () => {
+        const bar = _ytBar();
+        const fill = _ytFill();
+        if (!bar || !fill) return;
+        clearTimeout(_ytLoadTimer);
+        clearTimeout(_ytLoadSafetyTimer);
+        bar.style.display = 'block';
+        bar.classList.remove('is-indeterminate');
+        fill.style.opacity = '1';
+        fill.style.width = '18%';
+        let pct = 18;
+        const step = () => {
+            if (pct >= 88) return;
+            pct += (pct < 55 ? 14 : (pct < 75 ? 6 : 2));
+            fill.style.width = `${Math.min(88, pct)}%`;
+            _ytLoadTimer = setTimeout(step, 260);
+        };
+        _ytLoadTimer = setTimeout(step, 180);
+        _ytLoadSafetyTimer = setTimeout(() => finishYtLoadingBar(), 12000);
+    };
+    const setYtLoadingBarProgress = (pct) => {
+        const fill = _ytFill();
+        if (fill && pct > 0) fill.style.width = `${Math.min(95, pct)}%`;
+    };
+    const finishYtLoadingBar = () => {
+        clearTimeout(_ytLoadTimer);
+        clearTimeout(_ytLoadSafetyTimer);
+        const bar = _ytBar();
+        const fill = _ytFill();
+        if (!bar || !fill) return;
+        fill.style.width = '100%';
+        setTimeout(() => {
+            fill.style.opacity = '0';
+            setTimeout(() => {
+                bar.style.display = 'none';
+                fill.style.width = '0%';
+            }, 350);
+        }, 180);
+    };
+
     const playYoutubeItem = async (item, opts = {}) => {
         if (!item?.videoId) return;
         currentEmbedUrl = item.url || `https://www.youtube.com/watch?v=${item.videoId}`;
         if (opts.fromHome) page._vidOpenedFromHome = true;
+
+        // YouTube-Video sofort in Watch History / Zuletzt angesehen speichern (wie normale Videos)
+        if (typeof saveToRecentlyWatched === 'function') {
+            const epInfo = item._ep || _parseYtEpisodeInfo(item.title);
+            const durSec = _parseYtDurationSeconds(item.duration);
+            saveToRecentlyWatched({
+                _uid: `yt_${item.videoId}`,
+                _isYoutube: true,
+                videoId: item.videoId,
+                title: item.title || `YouTube (${item.videoId})`,
+                channel: item.channel || 'YouTube',
+                duration: durSec,
+                durationText: (typeof item.duration === 'string' && item.duration) ? item.duration : (item.durationText || ''),
+                timestamp: item.timestamp || Math.floor(Date.now() / 1000),
+                topic: epInfo ? epInfo.label : 'YouTube',
+                description: item.views ? `${item.views}` : '',
+                thumbnail: item.thumbnail || `https://i.ytimg.com/vi/${item.videoId}/hqdefault.jpg`,
+                url: currentEmbedUrl,
+                views: item.views || ''
+            });
+        }
 
         // Clean focus mode: hide redundant search/tabs/chips clutter on PC, iOS & Android
         if (page.classList.contains('explore-playlist-mode') || opts.fromHome) {
@@ -2806,14 +2940,34 @@ function initExplorePage() {
             ytEmbedTitle.textContent = ep ? `${ep.badge} · ${ep.shortTitle}` : (item.title || 'YouTube Player');
         }
 
-        // In Electron: use clean dark YouTube <webview> with pre-execution ad JSON pruning (yt-clean-preload.js)
+        // In Electron: use reliable full YouTube watch URL inside <webview> with fast yt-clean-preload.js ad pruning
+        // (youtube-nocookie.com/embed stays black under Electron <webview> embed/origin checks)
         if (window.electronAPI && ytEmbedBox && ytPlayerHost) {
             ytEmbedBox.style.display = 'block';
+            startYtLoadingBar();
             const watchUrl = `https://www.youtube.com/watch?v=${item.videoId}`;
             ytPlayerHost.innerHTML = `<webview id="ytCleanWebview" src="${watchUrl}" style="display:flex;width:100%;height:100%;background:#000;" allowpopups></webview>`;
             const wv = document.getElementById('ytCleanWebview');
-            if (wv && typeof window._setupCleanYoutubeWebview === 'function') {
-                window._setupCleanYoutubeWebview(wv);
+            if (wv) {
+                wv.addEventListener('did-start-loading', () => startYtLoadingBar());
+                wv.addEventListener('did-navigate', () => setYtLoadingBarProgress(55));
+                wv.addEventListener('dom-ready', () => {
+                    setYtLoadingBarProgress(80);
+                    // Erst beenden, wenn das <video> wirklich spielbereit ist (readyState >= 2)
+                    wv.executeJavaScript(`new Promise((resolve) => {
+                        const t0 = Date.now();
+                        const chk = () => {
+                            const v = document.querySelector('video.html5-main-video, video');
+                            if ((v && v.readyState >= 2) || Date.now() - t0 > 9000) return resolve(true);
+                            setTimeout(chk, 180);
+                        };
+                        chk();
+                    })`, true).then(() => finishYtLoadingBar()).catch(() => finishYtLoadingBar());
+                });
+                wv.addEventListener('did-fail-load', () => finishYtLoadingBar());
+                if (typeof window._setupCleanYoutubeWebview === 'function') {
+                    window._setupCleanYoutubeWebview(wv);
+                }
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
@@ -2822,7 +2976,12 @@ function initExplorePage() {
         // On Web/iOS/Android: crisp 16:9 youtube-nocookie embed directly
         if (!window.electronAPI && ytEmbedBox && ytPlayerHost) {
             ytEmbedBox.style.display = 'block';
-            ytPlayerHost.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${item.videoId}?autoplay=1&playsinline=1&rel=0" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture; fullscreen" style="width:100%;height:100%;border:none;background:#000;"></iframe>`;
+            startYtLoadingBar();
+            ytPlayerHost.innerHTML = `<iframe id="ytEmbedIframe" src="https://www.youtube-nocookie.com/embed/${item.videoId}?autoplay=1&playsinline=1&rel=0" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture; fullscreen" style="width:100%;height:100%;border:none;background:#000;"></iframe>`;
+            const frame = document.getElementById('ytEmbedIframe');
+            if (frame) {
+                frame.addEventListener('load', () => finishYtLoadingBar());
+            }
             window.scrollTo({ top: 0, behavior: 'smooth' });
             return;
         }
@@ -2830,6 +2989,7 @@ function initExplorePage() {
         const pipedItem = await _fetchPipedStream(item.videoId);
         if (pipedItem && typeof playVideo === 'function') {
             if (ytEmbedBox) ytEmbedBox.style.display = 'none';
+            finishYtLoadingBar();
             playVideo(pipedItem);
         }
     };
@@ -2845,6 +3005,10 @@ function initExplorePage() {
     };
 
     const closeYtEmbed = (goHomeIfDirect = false) => {
+        clearTimeout(_ytLoadTimer);
+        clearTimeout(_ytLoadSafetyTimer);
+        const bar = _ytBar();
+        if (bar) bar.style.display = 'none';
         if (ytPlayerHost) ytPlayerHost.innerHTML = '';
         if (ytEmbedBox) ytEmbedBox.style.display = 'none';
         page.classList.remove('explore-focus-mode');
@@ -2855,6 +3019,37 @@ function initExplorePage() {
     };
     const ytEmbedBackBtn = document.getElementById('ytEmbedBackBtn');
     if (ytEmbedBackBtn) ytEmbedBackBtn.addEventListener('click', () => closeYtEmbed(true));
+
+    // YouTube Zoom Controls (Electron <webview> + Web/Android <iframe> Fallback)
+    let _ytIframeZoom = 1.0;
+    const _updateYtZoomUi = (val) => {
+        const badge = document.getElementById('ytZoomBadge');
+        const reset = document.getElementById('ytZoomResetBtn');
+        if (badge) badge.textContent = `${Number(val).toFixed(2).replace(/\.00$/, '.0').replace(/(\.\d)0$/, '$1')}×`;
+        if (reset) reset.style.display = val > 1.02 ? 'inline-flex' : 'none';
+    };
+    const _applyYtZoomAction = async (action, delta = 0) => {
+        const wv = document.getElementById('ytCleanWebview');
+        if (wv && typeof wv.executeJavaScript === 'function') {
+            try {
+                const next = await wv.executeJavaScript(`window.__shYtZoom ? window.__shYtZoom(${JSON.stringify(action)}, ${Number(delta)}) : 1`, true);
+                if (typeof next === 'number') _updateYtZoomUi(next);
+            } catch (_) {}
+            return;
+        }
+        const frame = document.getElementById('ytEmbedIframe');
+        if (frame) {
+            if (action === 'reset') _ytIframeZoom = 1.0;
+            else _ytIframeZoom = Math.max(1.0, Math.min(8.0, _ytIframeZoom + delta));
+            frame.style.transformOrigin = 'center center';
+            frame.style.transition = 'transform 0.14s ease-out';
+            frame.style.transform = _ytIframeZoom <= 1.01 ? '' : `scale(${_ytIframeZoom.toFixed(2)})`;
+            _updateYtZoomUi(_ytIframeZoom);
+        }
+    };
+    document.getElementById('ytZoomMinusBtn')?.addEventListener('click', () => _applyYtZoomAction('delta', -0.25));
+    document.getElementById('ytZoomPlusBtn')?.addEventListener('click',  () => _applyYtZoomAction('delta', 0.25));
+    document.getElementById('ytZoomResetBtn')?.addEventListener('click', () => _applyYtZoomAction('reset', 0));
 
     const renderActivePlaylist = () => {
         if (!_activePlaylistState) return;
@@ -3477,8 +3672,28 @@ function _syncSearchSourceView() {
     const pCnt = _ytIntegratedState.playlists.length;
 
     if (vGrid) vGrid.style.display = (mCnt > 0) ? 'grid' : 'none';
-    if (emptyEl && mCnt === 0 && !_searchInProgress && (yCnt > 0 || pCnt > 0 || _ytIntegratedState.loading)) {
-        emptyEl.style.display = 'none';
+    if (emptyEl) {
+        if (mCnt === 0 && !_searchInProgress && !_ytIntegratedState.loading && yCnt === 0 && pCnt === 0) {
+            emptyEl.style.display = 'flex';
+            const noResTxt = typeof t === 'function' ? t('search_no_mediathek') : 'Keine Treffer für';
+            const subTxt = typeof t === 'function' ? t('search_no_mediathek_sub') : 'Versuche einen anderen Suchbegriff oder prüfe die Rechtschreibung.';
+            const dymTxt = typeof t === 'function' ? t('search_did_you_mean') : 'Meintest du';
+            const typo = (typeof findTypoSuggestion === 'function') ? findTypoSuggestion(currentQuery) : null;
+            const typoHtml = typo
+                ? `<div class="yt-did-you-mean" style="justify-content:center;margin-top:14px;">
+                       <i class="fas fa-magic" style="color:#818cf8;"></i> ${dymTxt}
+                       <button type="button" onclick="performSearch('${String(typo).replace(/'/g, "\\'")}')">${_ytEsc(typo)}</button>?
+                   </div>`
+                : '';
+            emptyEl.innerHTML = `
+                <i class="fas fa-search" style="font-size:1.6rem;opacity:0.65;"></i>
+                <h3>${noResTxt} „${_ytEsc(currentQuery)}“</h3>
+                <p>${subTxt}</p>
+                ${typoHtml}
+            `;
+        } else if (mCnt > 0 || yCnt > 0 || pCnt > 0 || _ytIntegratedState.loading || _searchInProgress) {
+            emptyEl.style.display = 'none';
+        }
     }
 
     if (!ytBox || !ytGrid) return;
@@ -3487,12 +3702,23 @@ function _syncSearchSourceView() {
         ? [..._ytIntegratedState.playlists, ..._ytIntegratedState.videos]
         : [..._ytIntegratedState.playlists.slice(0, 3), ..._ytIntegratedState.videos.slice(0, 8)];
 
-    if (ytHeading) ytHeading.textContent = `YouTube (${yCnt + pCnt})`;
+    if (ytHeading) {
+        ytHeading.textContent = (_ytIntegratedState.loading && items.length === 0)
+            ? 'YouTube'
+            : `YouTube (${yCnt + pCnt})`;
+    }
     ytBox.classList.toggle('yt-integrated-compact', mCnt > 0);
 
     if (_ytIntegratedState.loading && items.length === 0) {
+        // Während Mediathek noch lädt oder bereits Treffer hat, KEIN störendes "YouTube (0) Suche..." anzeigen!
+        if (_searchInProgress || mCnt > 0) {
+            ytBox.style.display = 'none';
+            ytGrid.innerHTML = '';
+            return;
+        }
         ytBox.style.display = 'block';
-        ytGrid.innerHTML = '<div style="padding:0.5rem 0;color:var(--text-secondary);font-size:0.88rem;"><i class="fas fa-spinner fa-spin"></i> Suche…</div>';
+        const sLbl = typeof t === 'function' ? t('search_loading') : 'Suche…';
+        ytGrid.innerHTML = `<div style="padding:0.5rem 0;color:var(--text-secondary);font-size:0.88rem;"><i class="fas fa-spinner fa-spin"></i> ${sLbl}</div>`;
         return;
     }
     if (items.length === 0) {

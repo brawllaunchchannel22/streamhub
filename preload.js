@@ -4,7 +4,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
     // Video download (HLS guard is in main.js)
     downloadVideo: (url, title) => ipcRenderer.invoke('download-video', url, title),
     selectDownloadFolder: () => ipcRenderer.invoke('select-download-folder'),
-    downloadVideoToFolder: (url, title, folderPath, dlId) => ipcRenderer.invoke('download-video-to-folder', url, title, folderPath, dlId),
+    downloadVideoToFolder: (url, title, folderPath, dlId, resumeOpts) => ipcRenderer.invoke('download-video-to-folder', url, title, folderPath, dlId, resumeOpts),
     onDownloadProgress: (cb) => {
         const handler = (_event, data) => cb(data);
         ipcRenderer.on('download-progress', handler);
@@ -29,6 +29,9 @@ contextBridge.exposeInMainWorld('electronAPI', {
     searchYoutubeVideos: (query) => ipcRenderer.invoke('search-youtube-videos', query),
     getYoutubePlaylist: (playlistId) => ipcRenderer.invoke('get-youtube-playlist', playlistId),
     getYoutubeStream: (videoId, lang) => ipcRenderer.invoke('get-youtube-stream', videoId, lang),
+
+    // Smart autocomplete suggestions via Google/YouTube Suggest (no CORS)
+    getSearchSuggestions: (query, lang) => ipcRenderer.invoke('get-search-suggestions', query, lang),
 
     // Open the system Downloads folder
     openDownloadsFolder: () => ipcRenderer.invoke('open-downloads-folder'),

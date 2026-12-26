@@ -431,17 +431,40 @@ function exportStreamHubData() {
             useRealThumbnails:    localStorage.getItem('useRealThumbnails')             === 'true',
             settingAutoplay:      localStorage.getItem('settingAutoplay')               !== 'false',
             settingDefaultPlayer: localStorage.getItem('settingDefaultPlayer')          || 'internal',
-            tmdbApiKey:           localStorage.getItem('tmdbApiKey')                    || ''
+            tmdbApiKey:           localStorage.getItem('tmdbApiKey')                    || '',
+            streamhub_language:   localStorage.getItem('streamhub_language')            || '',
+            streamhub_home_tab:   localStorage.getItem('streamhub_home_tab')            || '',
+            streamhub_grid_size:  localStorage.getItem('streamhub_grid_size')           || '',
+            hideAudioDescription: localStorage.getItem('hideAudioDescription')          || '',
+            pipAutoEnter:         localStorage.getItem('pipAutoEnter')                  || ''
         };
+
+        // Alle zusätzlichen App-Daten (Downloads, Browser-Verlauf, Lokale Ordner, etc.) vollständig sichern
+        const extraData = {};
+        const skipExtraPrefixes = ['t_', 'vod_', 'sh_last_backup_', '__quota_test__'];
+        const knownExtraKeys = ['streamhub_downloads', 'streamhub_browser_history', 'streamhub_local_folders', 'localFolders'];
+        for (let i = 0; i < localStorage.length; i++) {
+            const k = localStorage.key(i);
+            if (!k || skipExtraPrefixes.some(p => k.startsWith(p))) continue;
+            if (knownExtraKeys.includes(k) || (k.startsWith('streamhub_') && !Object.prototype.hasOwnProperty.call(settings, k))) {
+                const raw = localStorage.getItem(k);
+                if (raw !== null) {
+                    try { extraData[k] = JSON.parse(raw); }
+                    catch (_) { extraData[k] = raw; }
+                }
+            }
+        }
 
         const backup = {
             appName:         'StreamHub',
-            version:         3,
+            version:         (typeof APP_VERSION !== 'undefined') ? APP_VERSION : '3.1.2',
+            schemaVersion:   4,
             exportedAt:      new Date().toISOString(),
             activeProfileId: activeId,
             profiles,
             profileData,
-            settings
+            settings,
+            extraData
         };
 
         const jsonStr  = JSON.stringify(backup, null, 2);
@@ -666,9 +689,44 @@ function _doImport(backup) {
                 localStorage.setItem('useRealThumbnails', backup.settings.useRealThumbnails);
                 useRealThumbnails = backup.settings.useRealThumbnails;
             }
+            if (backup.settings.settingAutoplay !== undefined) {
+                localStorage.setItem('settingAutoplay', String(backup.settings.settingAutoplay));
+            }
+            if (backup.settings.settingDefaultPlayer) {
+                localStorage.setItem('settingDefaultPlayer', backup.settings.settingDefaultPlayer);
+            }
             if (backup.settings.tmdbApiKey) {
                 localStorage.setItem('tmdbApiKey', backup.settings.tmdbApiKey);
             }
+            if (backup.settings.streamhub_language) {
+                localStorage.setItem('streamhub_language', backup.settings.streamhub_language);
+                if (typeof applyLanguage === 'function') applyLanguage(backup.settings.streamhub_language);
+            }
+            if (backup.settings.streamhub_home_tab) {
+                localStorage.setItem('streamhub_home_tab', backup.settings.streamhub_home_tab);
+            }
+            if (backup.settings.streamhub_grid_size) {
+                localStorage.setItem('streamhub_grid_size', backup.settings.streamhub_grid_size);
+            }
+            if (backup.settings.hideAudioDescription !== undefined && backup.settings.hideAudioDescription !== '') {
+                localStorage.setItem('hideAudioDescription', backup.settings.hideAudioDescription);
+            }
+            if (backup.settings.pipAutoEnter !== undefined && backup.settings.pipAutoEnter !== '') {
+                localStorage.setItem('pipAutoEnter', backup.settings.pipAutoEnter);
+            }
+        }
+
+        // Restore all extra app data (downloads, browser history, local folders, etc.)
+        if (backup.extraData && typeof backup.extraData === 'object') {
+            Object.keys(backup.extraData).forEach(k => {
+                const v = backup.extraData[k];
+                if (v === undefined) return;
+                const valStr = typeof v === 'string' ? v : JSON.stringify(v);
+                _safeSetItem(k, valStr);
+            });
+            if (typeof _dlCache !== 'undefined') _dlCache = null;
+            if (typeof renderDownloadsPage === 'function') renderDownloadsPage();
+            if (typeof window._refreshExploreHistory === 'function') window._refreshExploreHistory();
         }
 
         updateProfileUI();

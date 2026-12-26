@@ -386,11 +386,11 @@ function openCardContextMenu(item, cardEl, event) {
         </button>
         <button class="ctx-btn ctx-watchlater">
             <i class="${inWLater ? 'fas' : 'far'} fa-clock" style="color:#f59e0b;"></i>
-            ${inWLater ? 'Aus „Später ansehen" entfernen' : 'Zu „Später ansehen" hinzufügen'}
+            ${inWLater ? (typeof t === 'function' ? t('ctx_wlater_remove') : 'Aus „Später ansehen" entfernen') : (typeof t === 'function' ? t('ctx_wlater_add') : 'Zu „Später ansehen" hinzufügen')}
         </button>
         <button class="ctx-btn ctx-watchlist">
             <i class="fas fa-heart" style="color:#ec4899;"></i>
-            ${inWL ? 'Von Merkliste entfernen' : 'Zur Merkliste hinzufügen'}
+            ${inWL ? (typeof t === 'function' ? t('ctx_wl_remove') : 'Von Merkliste entfernen') : (typeof t === 'function' ? t('ctx_wl_add') : 'Zur Merkliste hinzufügen')}
         </button>
         ${inHistory ? `
         <button class="ctx-btn ctx-remove-history" style="color:#f87171;">
@@ -478,11 +478,12 @@ function createVideoCard(item, index) {
     card.className = 'video-card';
     card._videoItem = item;
 
-    const duration     = Math.round(item.duration / 60);
-    const durationText = duration > 0 ? `${duration} Min` : 'Live';
-    const gradient     = getChannelGradient(item.channel);
+    const isYt         = Boolean(item._isYoutube || item.videoId);
+    const duration     = Math.round((item.duration || 0) / 60);
+    const durationText = item.durationText || (duration > 0 ? `${duration} Min` : (isYt ? 'YouTube' : 'Live'));
+    const gradient     = isYt ? 'linear-gradient(135deg,#18181b,#27272a)' : getChannelGradient(item.channel);
     const thumbnailId  = `thumb-${++thumbIdCounter}`;
-    const dateText     = formatDate(new Date(item.timestamp * 1000));
+    const dateText     = item.timestamp ? formatDate(new Date(item.timestamp * 1000)) : '';
 
     // Progress bar
     const progressKey = getVideoProgressKey(item);
@@ -499,25 +500,29 @@ function createVideoCard(item, index) {
     const inWL     = isInWatchlist(item);
     const inWLater = isInWatchLater(item);
 
+    const ytThumbImg = (isYt && item.thumbnail)
+        ? `<img class="thumbnail-image yt-history-thumb" src="${item.thumbnail}" alt="" loading="lazy" decoding="async">`
+        : '';
     card.innerHTML = `
         <div class="video-thumbnail" id="${thumbnailId}" style="background:${gradient};">
+            ${ytThumbImg}
             <span class="select-circle" aria-hidden="true"><i class="fas fa-check"></i></span>
-            <span class="sender-logo thumb-overlay-logo">${item.channel}</span>
+            <span class="sender-logo thumb-overlay-logo">${isYt ? '<i class="fab fa-youtube" style="color:#ff4d4f;"></i> ' : ''}${item.channel}</span>
             <span class="duration-badge">${durationText}</span>
-            <button class="watchlist-btn${inWL ? ' watchlist-active' : ''}" title="${inWL ? 'Von Merkliste entfernen' : 'Zur Merkliste hinzufügen'}" aria-label="Merkliste">
+            <button class="watchlist-btn${inWL ? ' watchlist-active' : ''}" title="${inWL ? (typeof t === 'function' ? t('ctx_wl_remove') : 'Von Merkliste entfernen') : (typeof t === 'function' ? t('ctx_wl_add') : 'Zur Merkliste hinzufügen')}" aria-label="Merkliste">
                 <i class="fas fa-heart"></i>
             </button>
-            <button class="watchlater-btn${inWLater ? ' watchlater-active' : ''}" title="${inWLater ? 'Aus Später ansehen entfernen' : 'Später ansehen'}" aria-label="Später ansehen">
+            <button class="watchlater-btn${inWLater ? ' watchlater-active' : ''}" title="${inWLater ? (typeof t === 'function' ? t('ctx_wlater_remove') : 'Aus Später ansehen entfernen') : (typeof t === 'function' ? t('ctx_wlater_add') : 'Später ansehen')}" aria-label="Später ansehen">
                 <i class="${inWLater ? 'fas' : 'far'} fa-clock"></i>
             </button>
             ${progressHTML}
         </div>
         <div class="video-card-content">
-            <h3 class="video-card-title">${cleanEpisodeTitle(item.title)}</h3>
+            <h3 class="video-card-title">${isYt ? item.title : cleanEpisodeTitle(item.title)}</h3>
             <div class="video-card-meta">
-                <span class="channel-badge">${item.channel}</span>
-                ${isAudioDescription(item) ? '<span class="channel-badge" style="background:rgba(148,163,184,0.15);color:#94a3b8;font-size:0.7rem;" title="Hörfassung / Audiodeskription">AD</span>' : ''}
-                <span class="video-date">${dateText}</span>
+                <span class="channel-badge">${isYt ? '<i class="fab fa-youtube" style="color:#ff4d4f;margin-right:3px;"></i>' : ''}${item.channel}</span>
+                ${!isYt && isAudioDescription(item) ? '<span class="channel-badge" style="background:rgba(148,163,184,0.15);color:#94a3b8;font-size:0.7rem;" title="Hörfassung / Audiodeskription">AD</span>' : ''}
+                ${dateText ? `<span class="video-date">${dateText}</span>` : ''}
             </div>
         </div>
     `;
@@ -584,6 +589,13 @@ function createVideoCard(item, index) {
             longPressed = false;
             return;
         }
+        if (isYt) {
+            if (typeof initExplorePage === 'function') initExplorePage();
+            if (typeof window._playYoutubeDirect === 'function') {
+                window._playYoutubeDirect(item);
+                return;
+            }
+        }
         playVideo(item);
     });
 
@@ -599,7 +611,7 @@ function createVideoCard(item, index) {
     }
 
     // Queue real thumbnail with per-card stagger to avoid burst loading
-    const videoUrl = item.url_video_low || item.url_video;
+    const videoUrl = !isYt ? (item.url_video_low || item.url_video) : null;
     if (videoUrl) {
         const ck     = simpleHash('vod_' + videoUrl);
         const stagger = index * 80;

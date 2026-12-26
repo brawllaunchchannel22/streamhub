@@ -1,9 +1,7 @@
 app-id: org.brawllaunchchannel.StreamHub
 runtime: org.freedesktop.Platform
-runtime-version: '23.08'
+runtime-version: '25.08'
 sdk: org.freedesktop.Sdk
-base: org.electronjs.Electron28.BaseApp
-base-version: '23.08'
 command: streamhub
 separate-locales: false
 
@@ -14,17 +12,36 @@ finish-args:
   - --socket=pulseaudio
   - --share=network
   - --device=dri
-  - --owner-name=org.brawllaunchchannel.StreamHub
+  - --filesystem=xdg-download
+  - --filesystem=xdg-videos
 
 modules:
   - name: streamhub
     buildsystem: simple
     build-commands:
+      - mkdir -p /app/lib/streamhub
+      - cp -a linux-unpacked/. /app/lib/streamhub/
       - install -Dm755 streamhub.sh /app/bin/streamhub
-      - cp -r . /app/lib/streamhub
+      - install -Dm644 icon.png /app/share/icons/hicolor/512x512/apps/org.brawllaunchchannel.StreamHub.png
+      - mkdir -p /app/share/applications
+      - |
+        cat <<'EOF' > /app/share/applications/org.brawllaunchchannel.StreamHub.desktop
+        [Desktop Entry]
+        Name=StreamHub
+        Comment=Moderne Mediathek-App für deutsche Sender
+        Exec=streamhub %U
+        Icon=org.brawllaunchchannel.StreamHub
+        Terminal=false
+        Type=Application
+        Categories=AudioVideo;Video;Player;TV;
+        StartupWMClass=streamhub
+        EOF
     sources:
-      - type: git
-        url: https://github.com/brawllaunchchannel22/streamhub.git
-        tag: v3.0.3
+      - type: dir
+        path: dist/linux-unpacked
+        dest: linux-unpacked
       - type: file
         path: streamhub.sh
+      - type: file
+        path: snap/gui/icon.png
+        dest-filename: icon.png

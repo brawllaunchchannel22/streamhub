@@ -1332,6 +1332,7 @@ function initVideoZoom() {
     const overlay   = document.getElementById('_zoomOverlay');
     if (!container || !vp) return;
 
+    const MAX_ZOOM = 8.0;
     const state = {
         scale: 1,
         panX: 0,
@@ -1344,8 +1345,13 @@ function initVideoZoom() {
         { scale: 1.25, fill: false, label: '1.25×',      toast: '1.25× Zoom' },
         { scale: 1.5,  fill: false, label: '1.5×',       toast: '1.5× Zoom' },
         { scale: 2.0,  fill: false, label: '2.0×',       toast: '2.0× Zoom' },
+        { scale: 3.0,  fill: false, label: '3.0×',       toast: '3.0× Zoom' },
         { scale: 1.0,  fill: true,  label: 'Fill',       toast: typeof t === 'function' ? t('zoom_fill') : 'Ausfüllen' }
     ];
+
+    const ensureZoomableFullscreen = () => {};
+
+    const formatZoomLabel = (val) => `${val.toFixed(2).replace(/\.00$/, '.0').replace(/(\.\d)0$/, '$1')}×`;
 
     let overlayTimer = null;
     const showZoomToast = (text) => {
@@ -1370,7 +1376,7 @@ function initVideoZoom() {
             state.panY = 0;
             return;
         }
-        const rect = container.getBoundingClientRect();
+        const rect = (document.fullscreenElement || container).getBoundingClientRect();
         const maxX = Math.max(0, (rect.width  * (state.scale - 1)) / 2);
         const maxY = Math.max(0, (rect.height * (state.scale - 1)) / 2);
         state.panX = Math.max(-maxX, Math.min(maxX, state.panX));
@@ -1398,12 +1404,13 @@ function initVideoZoom() {
         const isActive = state.scale > 1.01 || state.fillMode;
         const badgeText = state.fillMode && state.scale <= 1.01
             ? (typeof t === 'function' ? t('zoom_fill') : 'Ausfüllen')
-            : `${state.scale.toFixed(2).replace(/\.00$/, '.0').replace(/(\.\d)0$/, '$1')}×`;
-        if (zoomBtn)   zoomBtn.classList.toggle('zoom-active', isActive);
-        if (lZoomBtn)  lZoomBtn.classList.toggle('zoom-active', isActive);
-        if (zoomLabel) zoomLabel.textContent = isActive ? badgeText : (typeof t === 'function' ? t('player_zoom') : 'Zoom');
-        if (resetPill) resetPill.style.display = isActive ? 'inline-flex' : 'none';
-        if (resetLbl)  resetLbl.textContent = `${badgeText} ✕`;
+            : formatZoomLabel(state.scale);
+        container.classList.toggle('is-zoomed', state.scale > 1.01);
+        if (zoomBtn)    zoomBtn.classList.toggle('zoom-active', isActive);
+        if (lZoomBtn)   lZoomBtn.classList.toggle('zoom-active', isActive);
+        if (zoomLabel)  zoomLabel.textContent = isActive ? badgeText : (typeof t === 'function' ? t('player_zoom') : 'Zoom');
+        if (resetPill)  resetPill.style.display = isActive ? 'inline-flex' : 'none';
+        if (resetLbl)   resetLbl.textContent = `${badgeText} ✕`;
     };
 
     const resetVideoZoom = () => {
@@ -1421,6 +1428,7 @@ function initVideoZoom() {
 
     const cycleZoomPreset = (e) => {
         e.stopPropagation();
+        ensureZoomableFullscreen();
         state.presetIdx = (state.presetIdx + 1) % PRESETS.length;
         const p = PRESETS[state.presetIdx];
         state.scale = p.scale;
@@ -1442,6 +1450,18 @@ function initVideoZoom() {
             if (window._haptic) window._haptic.tick();
         });
     }
+
+    // Escape beendet Vollbild & Zoom sauber (kein Hängenbleiben)
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+            if (document.fullscreenElement) {
+                document.exitFullscreen().catch(() => {});
+            }
+            if (state.scale > 1.01 || state.fillMode) {
+                resetVideoZoom();
+            }
+        }
+    });
 
     // Pinch-to-Zoom (2 Finger) & Pan (1 Finger wenn gezoomt)
     let pinchStartDist = 0;
@@ -1472,7 +1492,7 @@ function initVideoZoom() {
         if (isPinching && e.touches.length === 2 && pinchStartDist > 10) {
             e.preventDefault();
             const dist = getTouchDist(e.touches[0], e.touches[1]);
-            const nextScale = Math.max(1.0, Math.min(3.0, pinchStartScale * (dist / pinchStartDist)));
+            const nextScale = Math.max(1.0, Math.min(MAX_ZOOM, pinchStartScale * (dist / pinchStartDist)));
             state.scale = nextScale;
             if (nextScale <= 1.02) {
                 state.scale = 1.0;
@@ -1480,7 +1500,7 @@ function initVideoZoom() {
                 state.panY = 0;
             }
             applyZoom(false);
-            showZoomToast(`${state.scale.toFixed(2).replace(/\.00$/, '.0').replace(/(\.\d)0$/, '$1')}×`);
+            showZoomToast(formatZoomLabel(state.scale));
         } else if (isPanning && e.touches.length === 1 && state.scale > 1.05) {
             const dx = e.touches[0].clientX - panStartX;
             const dy = e.touches[0].clientY - panStartY;
@@ -1500,20 +1520,51 @@ function initVideoZoom() {
     container.addEventListener('touchend', endTouch, { passive: true });
     container.addEventListener('touchcancel', endTouch, { passive: true });
 
-    // Desktop: Ctrl/Alt + Mausrad zum Zoomen
+    // Desktop: Ctrl/Alt + Mausrad zum Zoomen (bis 8.0×)
     container.addEventListener('wheel', (e) => {
         if (!e.ctrlKey && !e.altKey) return;
         e.preventDefault();
-        const delta = e.deltaY < 0 ? 0.15 : -0.15;
-        state.scale = Math.max(1.0, Math.min(3.0, state.scale + delta));
+        ensureZoomableFullscreen();
+        const step = state.scale >= 3 ? 0.35 : 0.2;
+        const delta = e.deltaY < 0 ? step : -step;
+        state.fillMode = false;
+        state.scale = Math.max(1.0, Math.min(MAX_ZOOM, state.scale + delta));
         if (state.scale <= 1.02) {
             state.scale = 1.0;
             state.panX = 0;
             state.panY = 0;
         }
         applyZoom(true);
-        showZoomToast(`${state.scale.toFixed(2).replace(/\.00$/, '.0').replace(/(\.\d)0$/, '$1')}×`);
+        showZoomToast(formatZoomLabel(state.scale));
     }, { passive: false });
+
+    // Desktop: Maus-Ziehen (Panning) wenn Video gezoomt ist
+    let mousePanning = false;
+    let mpStartX = 0, mpStartY = 0, mpBaseX = 0, mpBaseY = 0;
+    container.addEventListener('mousedown', (e) => {
+        if (e.button !== 0 || state.scale <= 1.01) return;
+        if (e.target.closest('button, .zoom-fs-controls, .zoom-reset-pill, #trailerPlayerContainer')) return;
+        // Untere Native-Controls-Leiste nicht blockieren
+        const rect = container.getBoundingClientRect();
+        if (e.clientY > rect.bottom - 64) return;
+        mousePanning = true;
+        mpStartX = e.clientX;
+        mpStartY = e.clientY;
+        mpBaseX = state.panX;
+        mpBaseY = state.panY;
+        container.classList.add('is-panning');
+    });
+    document.addEventListener('mousemove', (e) => {
+        if (!mousePanning) return;
+        state.panX = mpBaseX + (e.clientX - mpStartX);
+        state.panY = mpBaseY + (e.clientY - mpStartY);
+        applyZoom(false);
+    });
+    document.addEventListener('mouseup', () => {
+        if (!mousePanning) return;
+        mousePanning = false;
+        container.classList.remove('is-panning');
+    });
 }
 
 // ── NewPipe-style adaptive Audio/Video Sync-Helper ───────────────────────────
@@ -1621,6 +1672,9 @@ window._setupCleanYoutubeWebview = function(wv) {
         .ytp-ad-player-overlay-flyout-cta, .ytp-ad-image-overlay,
         .ytp-paid-content-overlay, .ytp-ce-element, .ytp-cards-teaser,
         .ytp-watermark, .ytp-title-channel,
+        .ytp-fullscreen-grid, .ytp-endscreen-content, .ytp-suggestion-set,
+        .ytp-modern-videowall-still,
+        .ytp-fullscreen-quick-actions, ytd-watch-grid,
         ytd-consent-bump-v2-lightbox, tp-yt-iron-overlay-backdrop,
         .ytd-popup-container tp-yt-paper-dialog {
             display: none !important;
@@ -1639,10 +1693,12 @@ window._setupCleanYoutubeWebview = function(wv) {
             max-height: 100vh !important;
             z-index: 2147483640 !important;
             background: #000 !important;
+            overflow: hidden !important;
         }
         .html5-video-container {
             width: 100vw !important;
             height: 100vh !important;
+            overflow: hidden !important;
         }
         video.html5-main-video {
             position: absolute !important;
@@ -1651,14 +1707,29 @@ window._setupCleanYoutubeWebview = function(wv) {
             width: 100vw !important;
             height: 100vh !important;
             object-fit: contain !important;
+            transform-origin: center center !important;
         }
         .html5-video-player.ad-showing video.html5-main-video,
         .html5-video-player.ad-interrupting video.html5-main-video {
             opacity: 0 !important;
         }
         .ytp-chrome-bottom {
-            width: calc(100vw - 24px) !important;
             left: 12px !important;
+            right: 12px !important;
+            bottom: 0 !important;
+            width: auto !important;
+            max-width: none !important;
+            box-sizing: border-box !important;
+        }
+        .ytp-chrome-bottom .ytp-progress-bar-container,
+        .ytp-chrome-bottom .ytp-progress-bar,
+        .ytp-chrome-bottom .ytp-progress-list {
+            width: 100% !important;
+        }
+        .ytp-chrome-bottom .ytp-chrome-controls {
+            display: flex !important;
+            justify-content: space-between !important;
+            width: 100% !important;
         }
     `;
 
@@ -1702,9 +1773,94 @@ window._setupCleanYoutubeWebview = function(wv) {
         }, 200);
     })();`;
 
+    const YT_ZOOM_JS = `(() => {
+        if (window.__shYtZoomInit) return;
+        window.__shYtZoomInit = true;
+        const MAX_ZOOM = 8.0;
+        let scale = 1, panX = 0, panY = 0, toastTimer = null;
+
+        const getVideo = () => document.querySelector('video.html5-main-video, video');
+        const fmt = (v) => v.toFixed(2).replace(/\\.00$/, '.0').replace(/(\\.\\d)0$/, '$1') + '×';
+
+        let toast = document.getElementById('__shYtZoomToast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = '__shYtZoomToast';
+            toast.style.cssText = 'position:fixed;top:18px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.88);color:#fff;font:700 15px/1 system-ui,sans-serif;padding:9px 18px;border-radius:999px;border:1px solid rgba(255,255,255,0.22);z-index:2147483647;pointer-events:none;display:none;box-shadow:0 4px 18px rgba(0,0,0,0.55);';
+            document.documentElement.appendChild(toast);
+        }
+        const showToast = (txt) => {
+            toast.textContent = txt;
+            toast.style.display = 'block';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { toast.style.display = 'none'; }, 1000);
+        };
+
+        const clamp = () => {
+            if (scale <= 1.01) { panX = 0; panY = 0; return; }
+            const maxX = Math.max(0, (window.innerWidth * (scale - 1)) / 2);
+            const maxY = Math.max(0, (window.innerHeight * (scale - 1)) / 2);
+            panX = Math.max(-maxX, Math.min(maxX, panX));
+            panY = Math.max(-maxY, Math.min(maxY, panY));
+        };
+
+        const apply = (smooth = true) => {
+            const v = getVideo();
+            if (!v) return 1;
+            clamp();
+            v.style.transition = smooth ? 'transform 0.14s ease-out' : 'none';
+            v.style.transformOrigin = 'center center';
+            if (scale <= 1.01) {
+                v.style.removeProperty('transform');
+            } else {
+                v.style.setProperty('transform', 'translate3d(' + panX.toFixed(1) + 'px,' + panY.toFixed(1) + 'px,0) scale(' + scale.toFixed(3) + ')', 'important');
+            }
+            return scale;
+        };
+
+        window.__shYtZoom = (action, delta) => {
+            if (action === 'reset') {
+                scale = 1; panX = 0; panY = 0;
+            } else if (action === 'delta') {
+                scale = Math.max(1.0, Math.min(MAX_ZOOM, scale + (Number(delta) || 0)));
+                if (scale <= 1.02) { scale = 1; panX = 0; panY = 0; }
+            }
+            apply(true);
+            showToast(fmt(scale));
+            return Number(scale.toFixed(2));
+        };
+
+        document.addEventListener('wheel', (e) => {
+            if (!e.ctrlKey && !e.altKey) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const step = scale >= 3 ? 0.35 : 0.25;
+            scale = Math.max(1.0, Math.min(MAX_ZOOM, scale + (e.deltaY < 0 ? step : -step)));
+            if (scale <= 1.02) { scale = 1; panX = 0; panY = 0; }
+            apply(true);
+            showToast(fmt(scale));
+        }, { passive: false, capture: true });
+
+        let dragging = false, sx = 0, sy = 0, bx = 0, by = 0;
+        document.addEventListener('mousedown', (e) => {
+            if (e.button !== 0 || scale <= 1.01) return;
+            if (e.target.closest('.ytp-chrome-bottom, button, input')) return;
+            if (e.clientY > window.innerHeight - 68) return;
+            dragging = true; sx = e.clientX; sy = e.clientY; bx = panX; by = panY;
+        }, true);
+        document.addEventListener('mousemove', (e) => {
+            if (!dragging) return;
+            panX = bx + (e.clientX - sx);
+            panY = by + (e.clientY - sy);
+            apply(false);
+        }, true);
+        document.addEventListener('mouseup', () => { dragging = false; }, true);
+    })();`;
+
     const applyCleanMode = () => {
         try { wv.insertCSS(CLEAN_CSS); } catch (_) {}
         try { wv.executeJavaScript(AD_SKIP_JS, true).catch(() => {}); } catch (_) {}
+        try { wv.executeJavaScript(YT_ZOOM_JS, true).catch(() => {}); } catch (_) {}
     };
 
     wv.addEventListener('dom-ready', applyCleanMode);

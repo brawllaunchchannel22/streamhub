@@ -130,6 +130,19 @@ const I18N_STRINGS = {
         src_all: 'Alle', src_mediathek: 'Mediathek', src_youtube: 'YouTube', src_playlists: 'Playlists',
         src_open_yt: 'Auf YouTube-Seite öffnen',
         batch_select: 'Auswählen', batch_all: 'Alle', batch_download: 'Herunterladen',
+        search_no_mediathek: 'Keine Treffer für',
+        search_no_mediathek_sub: 'Versuche einen anderen Suchbegriff oder prüfe die Rechtschreibung.',
+        search_loading: 'Suche…',
+        search_did_you_mean: 'Meintest du',
+        dl_interrupted: 'Durch Neustart unterbrochen – erneut starten',
+        dl_resuming_count: '⏬ {n} Download(s) werden fortgesetzt…',
+        ctx_wl_add: 'Zur Merkliste hinzufügen', ctx_wl_remove: 'Von Merkliste entfernen',
+        ctx_wlater_add: 'Später ansehen', ctx_wlater_remove: 'Aus Später ansehen entfernen',
+        yt_back_results: 'Zurück zu Ergebnissen',
+        yt_empty_title: 'YouTube durchsuchen',
+        yt_empty_sub: 'Gib einen Suchbegriff oder einen YouTube-Link ein — Videos & Playlists werden übersichtlich angezeigt',
+        yt_playlists_lbl: 'Playlists', yt_videos_lbl: 'Videos',
+        yt_zoom_reset: 'Zoom zurücksetzen', yt_zoom_title: 'Video-Zoom', yt_exit_fs: 'Vollbild verlassen',
         player_miniplayer: 'Miniplayer', player_trailer: 'Trailer', player_close_trailer: 'Trailer schließen',
         player_pip: 'PiP', abos_ph: 'Suchbegriff abonnieren, z.B. „Tatort“, „Weltspiegel“...'
     },
@@ -246,6 +259,19 @@ const I18N_STRINGS = {
         src_all: 'All', src_mediathek: 'Media Library', src_youtube: 'YouTube', src_playlists: 'Playlists',
         src_open_yt: 'Open on YouTube page',
         batch_select: 'Select', batch_all: 'All', batch_download: 'Download',
+        search_no_mediathek: 'No results for',
+        search_no_mediathek_sub: 'Try another search term or check your spelling.',
+        search_loading: 'Searching…',
+        search_did_you_mean: 'Did you mean',
+        dl_interrupted: 'Interrupted by restart – retry to resume',
+        dl_resuming_count: '⏬ Resuming {n} download(s)…',
+        ctx_wl_add: 'Add to Watchlist', ctx_wl_remove: 'Remove from Watchlist',
+        ctx_wlater_add: 'Watch Later', ctx_wlater_remove: 'Remove from Watch Later',
+        yt_back_results: 'Back to results',
+        yt_empty_title: 'Search YouTube',
+        yt_empty_sub: 'Enter a search term or YouTube link — videos & playlists are shown cleanly',
+        yt_playlists_lbl: 'Playlists', yt_videos_lbl: 'Videos',
+        yt_zoom_reset: 'Reset zoom', yt_zoom_title: 'Video zoom', yt_exit_fs: 'Exit fullscreen',
         player_miniplayer: 'Miniplayer', player_trailer: 'Trailer', player_close_trailer: 'Close trailer',
         player_pip: 'PiP', abos_ph: 'Subscribe to search term, e.g. "Tatort", "Documentary"...'
     },
@@ -362,6 +388,19 @@ const I18N_STRINGS = {
         src_all: 'Tout', src_mediathek: 'Médiathèque', src_youtube: 'YouTube', src_playlists: 'Playlists',
         src_open_yt: 'Ouvrir dans l’onglet YouTube',
         batch_select: 'Sélectionner', batch_all: 'Tout', batch_download: 'Télécharger',
+        search_no_mediathek: 'Aucun résultat pour',
+        search_no_mediathek_sub: 'Essaie un autre terme ou vérifie l’orthographe.',
+        search_loading: 'Recherche…',
+        search_did_you_mean: 'Vouliez-vous dire',
+        dl_interrupted: 'Interrompu par le redémarrage – relancer',
+        dl_resuming_count: '⏬ Reprise de {n} téléchargement(s)…',
+        ctx_wl_add: 'Ajouter à ma liste', ctx_wl_remove: 'Retirer de ma liste',
+        ctx_wlater_add: 'À regarder plus tard', ctx_wlater_remove: 'Retirer de Plus tard',
+        yt_back_results: 'Retour aux résultats',
+        yt_empty_title: 'Rechercher sur YouTube',
+        yt_empty_sub: 'Saisis un mot-clé ou un lien YouTube — vidéos & playlists affichées clairement',
+        yt_playlists_lbl: 'Playlists', yt_videos_lbl: 'Vidéos',
+        yt_zoom_reset: 'Réinitialiser le zoom', yt_zoom_title: 'Zoom vidéo', yt_exit_fs: 'Quitter le plein écran',
         player_miniplayer: 'Mini-lecteur', player_trailer: 'Bande-annonce', player_close_trailer: 'Fermer la bande-annonce',
         player_pip: 'PiP', abos_ph: 'S’abonner à un terme, ex. « ARTE », « Documentaire »...'
     },
@@ -478,6 +517,19 @@ const I18N_STRINGS = {
         src_all: 'Todo', src_mediathek: 'Mediateca', src_youtube: 'YouTube', src_playlists: 'Listas',
         src_open_yt: 'Abrir en la página de YouTube',
         batch_select: 'Seleccionar', batch_all: 'Todo', batch_download: 'Descargar',
+        search_no_mediathek: 'Sin resultados para',
+        search_no_mediathek_sub: 'Prueba otro término o revisa la ortografía.',
+        search_loading: 'Buscando…',
+        search_did_you_mean: '¿Quizás quisiste decir',
+        dl_interrupted: 'Interrumpido por reinicio – reintentar',
+        dl_resuming_count: '⏬ Reanudando {n} descarga(s)…',
+        ctx_wl_add: 'Añadir a Mi lista', ctx_wl_remove: 'Quitar de Mi lista',
+        ctx_wlater_add: 'Ver más tarde', ctx_wlater_remove: 'Quitar de Más tarde',
+        yt_back_results: 'Volver a resultados',
+        yt_empty_title: 'Buscar en YouTube',
+        yt_empty_sub: 'Introduce una búsqueda o enlace de YouTube — vídeos y listas bien ordenados',
+        yt_playlists_lbl: 'Listas', yt_videos_lbl: 'Vídeos',
+        yt_zoom_reset: 'Restablecer zoom', yt_zoom_title: 'Zoom de vídeo', yt_exit_fs: 'Salir de pantalla completa',
         player_miniplayer: 'Miniplayer', player_trailer: 'Tráiler', player_close_trailer: 'Cerrar tráiler',
         player_pip: 'PiP', abos_ph: 'Suscribirse a término, p. ej. «Documental»...'
     },
@@ -594,6 +646,19 @@ const I18N_STRINGS = {
         src_all: 'Tutti', src_mediathek: 'Mediateca', src_youtube: 'YouTube', src_playlists: 'Playlist',
         src_open_yt: 'Apri nella pagina YouTube',
         batch_select: 'Seleziona', batch_all: 'Tutti', batch_download: 'Scarica',
+        search_no_mediathek: 'Nessun risultato per',
+        search_no_mediathek_sub: 'Prova un altro termine o controlla l’ortografia.',
+        search_loading: 'Ricerca…',
+        search_did_you_mean: 'Forse cercavi',
+        dl_interrupted: 'Interrotto dal riavvio – riprova',
+        dl_resuming_count: '⏬ Ripresa di {n} download…',
+        ctx_wl_add: 'Aggiungi alla lista', ctx_wl_remove: 'Rimuovi dalla lista',
+        ctx_wlater_add: 'Guarda più tardi', ctx_wlater_remove: 'Rimuovi da Più tardi',
+        yt_back_results: 'Torna ai risultati',
+        yt_empty_title: 'Cerca su YouTube',
+        yt_empty_sub: 'Inserisci un termine o un link YouTube — video e playlist ordinati',
+        yt_playlists_lbl: 'Playlist', yt_videos_lbl: 'Video',
+        yt_zoom_reset: 'Reimposta zoom', yt_zoom_title: 'Zoom video', yt_exit_fs: 'Esci da schermo intero',
         player_miniplayer: 'Miniplayer', player_trailer: 'Trailer', player_close_trailer: 'Chiudi trailer',
         player_pip: 'PiP', abos_ph: 'Iscriviti a un termine, es. «Documentario»...'
     }
@@ -763,7 +828,7 @@ function applyLanguage(lang) {
     const fBottom = document.querySelector('footer.footer .footer-bottom p');
     if (fBottom) {
         const verSpan = fBottom.querySelector('[data-app-version]');
-        fBottom.innerHTML = `StreamHub ${verSpan ? verSpan.outerHTML : 'v3.1.1'} &bull; ${t('footer_copyright')}`;
+        fBottom.innerHTML = `StreamHub ${verSpan ? verSpan.outerHTML : 'v3.1.2'} &bull; ${t('footer_copyright')}`;
     }
 
     // Settings Page (#settingsPage)
@@ -828,7 +893,7 @@ function applyLanguage(lang) {
     }
     const updTxt = document.getElementById('updateStatusText');
     if (updTxt) {
-        const vStr = (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '3.1.1');
+        const vStr = (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '3.1.2');
         updTxt.innerHTML = t('set_version_installed').replace('{v}', `<strong id="updateCurrentVersion">${vStr}</strong>`);
     }
 
@@ -1066,6 +1131,22 @@ function applyLanguage(lang) {
     if (wbTitle) wbTitle.textContent = t('wrapped_banner_title');
     if (wbDesc)  wbDesc.textContent  = t('wrapped_banner_desc');
     if (wbCta)   wbCta.innerHTML     = `${t('wrapped_banner_cta')} <i class="fas fa-arrow-right"></i>`;
+
+    // Explore / YouTube / Player Zoom tooltips
+    const ytPlBack = document.getElementById('ytPlaylistBackBtn');
+    if (ytPlBack) ytPlBack.innerHTML = `<i class="fas fa-arrow-left"></i> ${t('yt_back_results')}`;
+    const ytEmptyH3 = document.querySelector('#ytEmptyState h3');
+    const ytEmptyP  = document.querySelector('#ytEmptyState p');
+    if (ytEmptyH3) ytEmptyH3.textContent = t('yt_empty_title');
+    if (ytEmptyP)  ytEmptyP.textContent  = t('yt_empty_sub');
+    const ytVidH3 = document.getElementById('ytVideosHeading');
+    if (ytVidH3) ytVidH3.innerHTML = `<i class="fas fa-play-circle"></i> ${t('yt_videos_lbl')}`;
+    const zReset = document.getElementById('zoomResetPill');
+    if (zReset) { zReset.title = t('yt_zoom_reset'); zReset.setAttribute('aria-label', t('yt_zoom_reset')); }
+    const lZoom = document.getElementById('landscapeZoomBtn');
+    if (lZoom) { lZoom.title = t('yt_zoom_title'); lZoom.setAttribute('aria-label', t('yt_zoom_title')); }
+    const lExit = document.getElementById('landscapeExitFsBtn');
+    if (lExit) { lExit.title = t('yt_exit_fs'); lExit.setAttribute('aria-label', t('yt_exit_fs')); }
 
     const sel = document.getElementById('settingLanguage');
     if (sel) {

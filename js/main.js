@@ -107,8 +107,34 @@ function _setupSwipeToDismiss(containerEl, contentEl, closeCallback) {
 function attachEventListeners() {
     // Suche
     if (searchInput) {
+        let _activeSuggestIdx = -1;
         searchInput.addEventListener('keydown', (e) => {
+            const dd = document.getElementById('searchHistoryDropdown');
+            const items = (dd && dd.style.display === 'block')
+                ? Array.from(dd.querySelectorAll('.search-suggest-item'))
+                : [];
+            if (e.key === 'ArrowDown' && items.length > 0) {
+                e.preventDefault();
+                _activeSuggestIdx = (_activeSuggestIdx + 1) % items.length;
+                items.forEach((el, i) => el.classList.toggle('is-active', i === _activeSuggestIdx));
+                searchInput.value = items[_activeSuggestIdx].dataset.suggestValue || searchInput.value;
+                return;
+            }
+            if (e.key === 'ArrowUp' && items.length > 0) {
+                e.preventDefault();
+                _activeSuggestIdx = (_activeSuggestIdx - 1 + items.length) % items.length;
+                items.forEach((el, i) => el.classList.toggle('is-active', i === _activeSuggestIdx));
+                searchInput.value = items[_activeSuggestIdx].dataset.suggestValue || searchInput.value;
+                return;
+            }
+            if (e.key === 'Escape') {
+                _activeSuggestIdx = -1;
+                hideSearchHistoryDropdown();
+                return;
+            }
             if (e.key === 'Enter') {
+                _activeSuggestIdx = -1;
+                hideSearchHistoryDropdown();
                 const val = searchInput.value.trim();
                 if (val) performSearch(val);
                 else {
@@ -124,6 +150,8 @@ function attachEventListeners() {
             setTimeout(() => { _justFocusedSearch = false; }, 220);
             if (!searchInput.value.trim()) {
                 showSearchHistoryDropdown();
+            } else if (typeof showSearchSuggestionsDropdown === 'function') {
+                showSearchSuggestionsDropdown(searchInput.value);
             }
         });
 
@@ -134,14 +162,15 @@ function attachEventListeners() {
             try { window.AndroidNativeTheme?.showKeyboard?.(); } catch (_) {}
             if (_justFocusedSearch) {
                 if (!searchInput.value.trim()) showSearchHistoryDropdown();
+                else if (typeof showSearchSuggestionsDropdown === 'function') showSearchSuggestionsDropdown(searchInput.value);
                 return;
             }
             if (!searchInput.value.trim()) {
                 const dropdown = document.getElementById('searchHistoryDropdown');
                 if (dropdown && dropdown.style.display === 'block') hideSearchHistoryDropdown();
                 else showSearchHistoryDropdown();
-            } else {
-                showSearchHistoryDropdown();
+            } else if (typeof showSearchSuggestionsDropdown === 'function') {
+                showSearchSuggestionsDropdown(searchInput.value);
             }
         });
 
@@ -152,19 +181,24 @@ function attachEventListeners() {
                     e.stopPropagation();
                     searchInput.focus();
                     try { window.AndroidNativeTheme?.showKeyboard?.(); } catch (_) {}
-                    showSearchHistoryDropdown();
+                    if (!searchInput.value.trim()) showSearchHistoryDropdown();
+                    else if (typeof showSearchSuggestionsDropdown === 'function') showSearchSuggestionsDropdown(searchInput.value);
                 }
             });
         }
 
         searchInput.addEventListener('input', () => {
-            if (!searchInput.value.trim()) {
+            _activeSuggestIdx = -1;
+            const val = searchInput.value.trim();
+            if (!val) {
                 showSearchHistoryDropdown();
                 if (currentQuery || (sectionTitle?.textContent?.includes('Ergebnisse'))) {
                     currentQuery = ''; currentCategory = ''; currentResults = [];
                     if (typeof _updateIntegratedYoutubeSearch === 'function') _updateIntegratedYoutubeSearch('');
                     loadDefaultContent();
                 }
+            } else if (typeof showSearchSuggestionsDropdown === 'function') {
+                showSearchSuggestionsDropdown(val);
             } else {
                 hideSearchHistoryDropdown();
             }
@@ -898,7 +932,17 @@ function init() {
         }
 
         setTimeout(() => syncAllSelects(), 350);
+        setTimeout(() => {
+            if (typeof window.resumeInterruptedDownloads === 'function') {
+                window.resumeInterruptedDownloads();
+            }
+        }, 1200);
         setTimeout(() => checkAbosForNewContent(), 3000);
+        setTimeout(() => {
+            if (typeof window.checkForUpdate === 'function') {
+                window.checkForUpdate(true);
+            }
+        }, 4500);
     } catch (error) {
         console.error('[Main] Init error:', error);
     }

@@ -163,9 +163,7 @@ function createWindow() {
         '*://ad.youtube.com/*',
         '*://*.youtube.com/pagead/*',
         '*://*.youtube.com/api/stats/ads*',
-        '*://*.youtube.com/ptracking*',
-        '*://*.youtube.com/get_midroll_info*',
-        '*://*.youtube.com/youtubei/v1/player/ad_break*'
+        '*://*.youtube.com/ptracking*'
     ];
     win.webContents.session.webRequest.onBeforeRequest(
         { urls: adUrlPatterns },
@@ -242,7 +240,7 @@ ipcMain.handle('select-download-folder', async (event) => {
 });
 
 // ─── Download video to a pre-selected folder (no dialog) ──────────────────────
-ipcMain.handle('download-video-to-folder', async (event, videoUrl, videoTitle, folderPath, dlId) => {
+ipcMain.handle('download-video-to-folder', async (event, videoUrl, videoTitle, folderPath, dlId, resumeOpts = null) => {
     if (!videoUrl || videoUrl.includes('.m3u8')) {
         return {
             success: false,
@@ -255,11 +253,14 @@ ipcMain.handle('download-video-to-folder', async (event, videoUrl, videoTitle, f
     const safeTitle = String(videoTitle || 'video').replace(/[/\\?%*:|"<>]/g, '-').trim() || 'video';
     const rawExt = videoUrl.split('?')[0].split('.').pop().toLowerCase();
     const ext = (rawExt && rawExt.length <= 4 && /^[a-z0-9]+$/.test(rawExt)) ? rawExt : 'mp4';
-    const savePath = _getUniqueFilePath(folderPath, safeTitle, ext);
-    return downloadWithRedirects(videoUrl, savePath, 0, event.sender, dlId);
+    const savePath = (resumeOpts && resumeOpts.savePath)
+        ? resumeOpts.savePath
+        : _getUniqueFilePath(folderPath, safeTitle, ext);
+    return downloadWithRedirects(videoUrl, savePath, 0, event.sender, dlId, Boolean(resumeOpts && resumeOpts.savePath));
 });
 
 // ─── Download video ───────────────────────────────────────────────────────────
+let _saveDialogOpen = false;
 ipcMain.handle('download-video', async (event, videoUrl, videoTitle) => {
     // Guard: HLS manifests cannot be saved as a single file
     if (videoUrl.includes('.m3u8')) {
@@ -268,17 +269,25 @@ ipcMain.handle('download-video', async (event, videoUrl, videoTitle) => {
             message: 'Live-Streams (HLS) können nicht direkt heruntergeladen werden. Verwende ein externes Tool wie ffmpeg.'
         };
     }
+    if (_saveDialogOpen) {
+        return { success: false, message: 'Speichern-Dialog ist bereits geöffnet.' };
+    }
 
     const win = _getForegroundWindow(event.sender);
-
-    const result = await dialog.showSaveDialog(win, {
-        title: 'Video speichern',
-        defaultPath: `${videoTitle}.mp4`,
-        filters: [
-            { name: 'Video', extensions: ['mp4', 'mkv', 'webm', 'avi'] },
-            { name: 'Alle Dateien', extensions: ['*'] }
-        ]
-    });
+    _saveDialogOpen = true;
+    let result;
+    try {
+        result = await dialog.showSaveDialog(win, {
+            title: 'Video speichern',
+            defaultPath: `${videoTitle}.mp4`,
+            filters: [
+                { name: 'Video', extensions: ['mp4', 'mkv', 'webm', 'avi'] },
+                { name: 'Alle Dateien', extensions: ['*'] }
+            ]
+        });
+    } finally {
+        _saveDialogOpen = false;
+    }
 
     if (result.canceled || !result.filePath) {
         return { success: false, message: 'Abgebrochen' };
@@ -289,42 +298,58 @@ ipcMain.handle('download-video', async (event, videoUrl, videoTitle) => {
     return downloadWithRedirects(videoUrl, savePath, 0, event.sender, null);
 });
 
-// Recursive download helper that follows redirects up to 10 hops
-function downloadWithRedirects(url, savePath, hops, sender = null, dlId = null) {
+// Recursive download helper that follows redirects up to 10 hops (supports HTTP Range resume)
+function downloadWithRedirects(url, savePath, hops, sender = null, dlId = null, allowResume = false) {
     return new Promise((resolve) => {
         if (hops > 10) {
             return resolve({ success: false, message: 'Zu viele Weiterleitungen' });
         }
 
-        const proto = url.startsWith('https') ? https : http;
-        const file = fs.createWriteStream(savePath);
+        let existingBytes = 0;
+        if (allowResume && fs.existsSync(savePath)) {
+            try { existingBytes = fs.statSync(savePath).size; } catch (_) { existingBytes = 0; }
+        }
 
-        const req = proto.get(url, (response) => {
+        const proto = url.startsWith('https') ? https : http;
+        const reqOptions = existingBytes > 0
+            ? { headers: { Range: `bytes=${existingBytes}-` } }
+            : {};
+
+        const req = proto.get(url, reqOptions, (response) => {
             const code = response.statusCode;
 
             if (code === 301 || code === 302 || code === 303 || code === 307 || code === 308) {
-                file.close();
-                try { fs.unlinkSync(savePath); } catch (_) {}
                 const location = response.headers.location;
                 if (!location) {
                     return resolve({ success: false, message: 'Weiterleitung ohne Ziel' });
                 }
-                // Resolve relative redirects
+                response.resume();
                 const nextUrl = location.startsWith('http') ? location : new URL(location, url).href;
-                downloadWithRedirects(nextUrl, savePath, hops + 1, sender, dlId).then(resolve);
+                downloadWithRedirects(nextUrl, savePath, hops + 1, sender, dlId, allowResume).then(resolve);
                 return;
             }
 
-            if (code !== 200) {
-                file.close();
-                try { fs.unlinkSync(savePath); } catch (_) {}
+            if (code === 416 && existingBytes > 0) {
+                response.resume();
+                return resolve({ success: true, path: savePath, resumed: true });
+            }
+
+            const isPartial = code === 206 && existingBytes > 0;
+            if (code !== 200 && !isPartial) {
+                response.resume();
                 return resolve({ success: false, message: `HTTP ${code}` });
             }
 
-            const total = parseInt(response.headers['content-length'] || '0', 10) || 0;
-            let loaded = 0;
+            const file = fs.createWriteStream(savePath, { flags: isPartial ? 'a' : 'w' });
+            const contentLen = parseInt(response.headers['content-length'] || '0', 10) || 0;
+            let total = isPartial ? existingBytes + contentLen : contentLen;
+            if (isPartial && response.headers['content-range']) {
+                const m = String(response.headers['content-range']).match(/\/(\d+)$/);
+                if (m) total = parseInt(m[1], 10);
+            }
+            let loaded = isPartial ? existingBytes : 0;
             let lastEmit = 0;
-            let lastLoaded = 0;
+            let lastLoaded = loaded;
 
             if (sender && dlId) {
                 response.on('data', (chunk) => {
@@ -338,7 +363,7 @@ function downloadWithRedirects(url, savePath, hops, sender = null, dlId = null) 
                         lastLoaded = loaded;
                         try {
                             if (!sender.isDestroyed()) {
-                                sender.send('download-progress', { id: dlId, bytesLoaded: loaded, bytesTotal: total, progress, speed });
+                                sender.send('download-progress', { id: dlId, bytesLoaded: loaded, bytesTotal: total, progress, speed, savePath });
                             }
                         } catch (_) {}
                     }
@@ -348,14 +373,20 @@ function downloadWithRedirects(url, savePath, hops, sender = null, dlId = null) 
             response.pipe(file);
             file.on('finish', () => {
                 file.close();
-                resolve({ success: true, path: savePath });
+                resolve({ success: true, path: savePath, resumed: isPartial });
+            });
+            file.on('error', (err) => {
+                file.close();
+                resolve({ success: false, message: err.message, path: savePath });
             });
         });
 
         req.on('error', (err) => {
-            file.close();
-            try { fs.unlinkSync(savePath); } catch (_) {}
-            resolve({ success: false, message: err.message });
+            // Bei Resume die teilweise Datei NICHT löschen, damit beim nächsten Start fortgesetzt werden kann
+            if (!allowResume) {
+                try { if (fs.existsSync(savePath)) fs.unlinkSync(savePath); } catch (_) {}
+            }
+            resolve({ success: false, message: err.message, path: savePath });
         });
     });
 }
@@ -888,6 +919,35 @@ ipcMain.handle('set-cached-thumbnail', async (event, key, dataUrl) => {
         console.error('Cache write error:', e.message);
         return false;
     }
+});
+
+// ─── Google / YouTube Autocomplete Suggestions (zero-CORS) ────────────────────
+ipcMain.handle('get-search-suggestions', async (event, query, lang = 'de') => {
+    const q = String(query || '').trim();
+    if (q.length < 2) return [];
+    const url = `https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=${encodeURIComponent(lang)}&q=${encodeURIComponent(q)}`;
+    return new Promise((resolve) => {
+        const req = https.get(url, { timeout: 3500 }, (res) => {
+            if (res.statusCode !== 200) {
+                res.resume();
+                return resolve([]);
+            }
+            const chunks = [];
+            res.on('data', (c) => chunks.push(c));
+            res.on('end', () => {
+                try {
+                    const text = Buffer.concat(chunks).toString('utf8');
+                    const parsed = JSON.parse(text);
+                    const list = Array.isArray(parsed?.[1]) ? parsed[1].filter(s => typeof s === 'string').slice(0, 8) : [];
+                    resolve(list);
+                } catch (_) {
+                    resolve([]);
+                }
+            });
+        });
+        req.on('error', () => resolve([]));
+        req.on('timeout', () => { req.destroy(); resolve([]); });
+    });
 });
 
 // ─── Open downloads folder ────────────────────────────────────────────────────

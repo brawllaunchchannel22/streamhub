@@ -587,9 +587,16 @@
                         <button id="ytEmbedBackBtn" class="explore-icon-btn" title="Zurück" aria-label="Zurück"><i class="fas fa-arrow-left"></i></button>
                         <span id="ytEmbedTitle" class="explore-embed-title">YouTube Player</span>
                         <div class="explore-embed-actions">
+                            <button id="ytZoomMinusBtn" class="explore-icon-btn" title="Zoom -" aria-label="Zoom -"><i class="fas fa-search-minus"></i></button>
+                            <span id="ytZoomBadge" style="color:var(--text-secondary);font-size:0.78rem;font-weight:700;min-width:34px;text-align:center;align-self:center;">1.0×</span>
+                            <button id="ytZoomPlusBtn" class="explore-icon-btn" title="Zoom +" aria-label="Zoom +"><i class="fas fa-search-plus"></i></button>
+                            <button id="ytZoomResetBtn" class="explore-icon-btn" title="Zoom zurücksetzen" aria-label="Zoom zurücksetzen" style="display:none;"><i class="fas fa-undo"></i></button>
                             <button id="ytOpenNewpipeBtn" class="explore-icon-btn" title="In NewPipe / Extern öffnen" aria-label="In NewPipe / Extern öffnen"><i class="fas fa-external-link-alt"></i></button>
                             <button id="ytCloseEmbedBtn" class="explore-icon-btn" title="Schließen" aria-label="Schließen"><i class="fas fa-times"></i></button>
                         </div>
+                    </div>
+                    <div id="ytLoadingBar" class="yt-loading-bar" style="display:none;">
+                        <div id="ytLoadingBarFill" class="yt-loading-bar-fill"></div>
                     </div>
                     <div id="ytPlayerHost" class="yt-player-host"></div>
                 </div>
@@ -793,7 +800,7 @@
                 <div class="settings-section" id="updateSection">
                     <h3><i class="fas fa-sync-alt" style="color:var(--primary-color,#6366f1);margin-right:.5rem;"></i>Updates</h3>
                     <div class="setting-item">
-                        <p class="setting-description" id="updateStatusText">Version <strong id="updateCurrentVersion">3.1.1</strong> ist installiert.</p>
+                        <p class="setting-description" id="updateStatusText">Version <strong id="updateCurrentVersion">3.1.2</strong> ist installiert.</p>
                         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;">
                             <button id="checkUpdateBtn" class="btn-secondary"><i class="fas fa-sync-alt"></i> Nach Updates suchen</button>
                             <span id="updateSpinner" style="display:none"><i class="fas fa-spinner fa-spin"></i></span>
@@ -810,7 +817,7 @@
                     <div class="about-app-header">
                         <div class="about-app-title">
                             <strong>StreamHub</strong>
-                            <span class="version-badge" data-app-version>v3.1.1</span>
+                            <span class="version-badge" data-app-version>v3.1.2</span>
                             <span id="settingsPlatformBadge" class="platform-badge">Desktop / Android</span>
                         </div>
                         <p class="setting-description">Freie Open-Source-Mediathek-App (MIT-Lizenz) &mdash; ohne Werbung, Tracker oder externe CDNs.</p>
@@ -895,7 +902,7 @@
     <footer class="footer">
         <div class="footer-content">
             <div class="footer-section">
-                <h4>StreamHub <span class="version-badge" data-app-version>v3.1.1</span></h4>
+                <h4>StreamHub <span class="version-badge" data-app-version>v3.1.2</span></h4>
                 <p>Deine zentrale Plattform für deutsche öffentlich-rechtliche Inhalte.</p>
             </div>
             <div class="footer-section">
@@ -919,7 +926,7 @@
             </div>
         </div>
         <div class="footer-bottom">
-            <p>StreamHub <span data-app-version>v3.1.1</span> &bull; Freies Open-Source-Projekt (MIT-Lizenz). Alle Medieninhalte und Marken gehören den jeweiligen Rundfunkanstalten.</p>
+            <p>StreamHub <span data-app-version>v3.1.2</span> &bull; Freies Open-Source-Projekt (MIT-Lizenz). Alle Medieninhalte und Marken gehören den jeweiligen Rundfunkanstalten.</p>
         </div>
     </footer>
 

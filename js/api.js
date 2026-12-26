@@ -232,7 +232,12 @@ async function performSearch(query) {
         const tabRec = document.getElementById('tabRecommendations');
         const tabLive = document.getElementById('tabLive');
         if (homeLiveGrid) homeLiveGrid.style.display = 'none';
-        if (videoGrid) videoGrid.style.display = 'grid';
+        if (videoGrid) {
+            videoGrid.innerHTML = '';
+            videoGrid.style.display = 'grid';
+        }
+        if (loadMore) loadMore.style.display = 'none';
+        if (resultsCount) resultsCount.textContent = '';
         if (tabRec) tabRec.classList.add('active');
         if (tabLive) tabLive.classList.remove('active');
         if (searchInput) searchInput.value = query;
@@ -277,17 +282,36 @@ async function performSearch(query) {
         if (mc) mc.scrollTop = 0;
 
         if (currentResults.length === 0) {
-            showEmpty(true);
-            if (emptyState) {
-                emptyState.innerHTML = `
-                    <i class="fas fa-tv" style="font-size:1.6rem;opacity:0.65;"></i>
-                    <h3>Keine Mediathek-Treffer für „${query}“</h3>
-                    <p>YouTube-Videos &amp; Playlists werden direkt darunter angezeigt.</p>
-                `;
+            const typo = (typeof findTypoSuggestion === 'function') ? findTypoSuggestion(query) : null;
+            const ytState = (typeof _ytIntegratedState !== 'undefined') ? _ytIntegratedState : null;
+            const ytPendingOrHas = Boolean(ytState && (ytState.loading || ytState.videos.length > 0 || ytState.playlists.length > 0));
+            if (ytPendingOrHas) {
+                showEmpty(false);
+            } else {
+                showEmpty(true);
+                if (emptyState) {
+                    const noResTxt = typeof t === 'function' ? t('search_no_mediathek') : 'Keine Treffer für';
+                    const subTxt = typeof t === 'function' ? t('search_no_mediathek_sub') : 'Versuche einen anderen Suchbegriff oder prüfe die Rechtschreibung.';
+                    const dymTxt = typeof t === 'function' ? t('search_did_you_mean') : 'Meintest du';
+                    const typoHtml = typo
+                        ? `<div class="yt-did-you-mean" style="justify-content:center;margin-top:14px;">
+                               <i class="fas fa-magic" style="color:#818cf8;"></i> ${dymTxt}
+                               <button type="button" onclick="performSearch('${String(typo).replace(/'/g, "\\'")}')">${typo}</button>?
+                           </div>`
+                        : '';
+                    emptyState.innerHTML = `
+                        <i class="fas fa-search" style="font-size:1.6rem;opacity:0.65;"></i>
+                        <h3>${noResTxt} „${query}“</h3>
+                        <p>${subTxt}</p>
+                        ${typoHtml}
+                    `;
+                }
             }
             if (typeof _syncSearchSourceView === 'function') _syncSearchSourceView();
         } else {
+            showEmpty(false);
             displayResults();
+            if (typeof _syncSearchSourceView === 'function') _syncSearchSourceView();
         }
     } catch (error) {
         console.error('[API] Search error:', error);
@@ -802,7 +826,7 @@ async function _fetchJsonEpg(url, extraHeaders = {}) {
             }, 10000);
             window._nativeFetchPending[reqId] = (json) => { clearTimeout(timer); resolve(json); };
             try {
-                window.AndroidNativeTheme.fetchUrl(reqId, url, 'StreamHub/3.1.1');
+                window.AndroidNativeTheme.fetchUrl(reqId, url, 'StreamHub/3.1.2');
             } catch { clearTimeout(timer); resolve(null); }
         });
     }
@@ -1101,55 +1125,118 @@ console.log('[api.js] loaded');
 
 // ── P1: In-App Update Checker ─────────────────────────────────────────────────
 
-async function checkForUpdate() {
+function _compareSemver(a, b) {
+    const pa = String(a || '').replace(/^v/i, '').split(/[.+-]/).map(x => parseInt(x, 10) || 0);
+    const pb = String(b || '').replace(/^v/i, '').split(/[.+-]/).map(x => parseInt(x, 10) || 0);
+    const len = Math.max(pa.length, pb.length, 3);
+    for (let i = 0; i < len; i++) {
+        const na = pa[i] || 0;
+        const nb = pb[i] || 0;
+        if (na > nb) return 1;
+        if (na < nb) return -1;
+    }
+    return 0;
+}
+
+async function _fetchLatestGithubRelease() {
+    const urls = [
+        'https://api.github.com/repos/brawllaunchchannel22/streamhub/releases/latest',
+        'https://api.github.com/repos/brawllaunchchannel22/streamhub/releases?per_page=1'
+    ];
+    for (const url of urls) {
+        try {
+            let data = null;
+            if (window.AndroidNativeTheme?.fetchUrl && typeof _fetchUrlAndroid === 'function') {
+                const raw = await _fetchUrlAndroid(url);
+                if (raw) data = JSON.parse(raw);
+            } else {
+                const res = await fetch(url, {
+                    headers: { Accept: 'application/vnd.github+json' },
+                    signal: AbortSignal.timeout(10000)
+                });
+                if (!res.ok) continue;
+                data = await res.json();
+            }
+            const rel = Array.isArray(data) ? data[0] : data;
+            if (rel && rel.tag_name) return rel;
+        } catch (_) {}
+    }
+    return null;
+}
+
+async function checkForUpdate(silent = false) {
     const btn = document.getElementById('checkUpdateBtn');
     const spinner = document.getElementById('updateSpinner');
     const statusText = document.getElementById('updateStatusText');
     const availableBox = document.getElementById('updateAvailableBox');
-    if (!btn) return;
-    btn.disabled = true;
-    if (spinner) spinner.style.display = 'inline';
-    if (availableBox) availableBox.style.display = 'none';
+    if (!silent && btn) btn.disabled = true;
+    if (!silent && spinner) spinner.style.display = 'inline';
+    if (!silent && availableBox) availableBox.style.display = 'none';
     try {
-        const res = await fetch(
-            'https://api.github.com/repos/brawllaunchchannel22/streamhub/releases/latest',
-            { signal: AbortSignal.timeout(10000) }
-        );
-        if (!res.ok) throw new Error('GitHub API: ' + res.status);
-        const data = await res.json();
-        const latestTag = (data.tag_name || '').replace(/^v/, '');
-        const currentVer = (typeof APP_VERSION !== 'undefined') ? APP_VERSION : '3.1.1';
+        const data = await _fetchLatestGithubRelease();
+        if (!data) throw new Error('Kein Release erreichbar');
+        const latestTag = String(data.tag_name || '').replace(/^v/i, '').trim();
+        const currentVer = (typeof APP_VERSION !== 'undefined') ? APP_VERSION : '3.1.2';
         const curVerEl = document.getElementById('updateCurrentVersion');
         if (curVerEl) curVerEl.textContent = currentVer;
-        const isNewer = latestTag && latestTag !== currentVer &&
-            latestTag.localeCompare(currentVer, undefined, { numeric: true }) > 0;
+        const isNewer = latestTag && _compareSemver(latestTag, currentVer) > 0;
         if (isNewer) {
-            const apkAsset = (data.assets || []).find(a => a.name.endsWith('.apk'));
+            const apkAsset = (data.assets || []).find(a => (a.name || '').endsWith('.apk'));
+            const downloadUrl = apkAsset ? apkAsset.browser_download_url : (data.html_url || 'https://github.com/brawllaunchchannel22/streamhub/releases/latest');
+            const openUrl = data.html_url || downloadUrl;
             const newVerEl = document.getElementById('updateNewVersion');
             if (newVerEl) newVerEl.textContent = 'v' + latestTag;
             const cl = data.body ? data.body.substring(0, 400) + (data.body.length > 400 ? '…' : '') : '';
             const clEl = document.getElementById('updateChangelog');
             if (clEl) clEl.textContent = cl;
             if (availableBox) availableBox.style.display = 'block';
-            if (statusText) statusText.innerHTML = 'Update verfügbar! Aktuelle Version: <strong>' + currentVer + '</strong>';
+            if (statusText) statusText.innerHTML = 'Update verfügbar! Aktuelle Version: <strong>' + currentVer + '</strong> → Neu: <strong>v' + latestTag + '</strong>';
             const dlBtn = document.getElementById('downloadUpdateBtn');
             if (dlBtn) {
                 dlBtn.onclick = () => {
-                    const url = data.html_url || (apkAsset ? apkAsset.browser_download_url : 'https://github.com/brawllaunchchannel22/streamhub/releases/latest');
-                    window.open(url, '_blank');
+                    const isAndroid = /android/i.test(navigator.userAgent) || typeof Capacitor !== 'undefined';
+                    const target = (isAndroid && apkAsset) ? downloadUrl : openUrl;
+                    if (window.electronAPI?.openExternal) window.electronAPI.openExternal(target);
+                    else window.open(target, '_blank');
                 };
             }
-        } else {
+            // Push-Benachrichtigung auf Android (nur 1x pro Release-Tag automatisch)
+            const notifiedKey = 'streamhub_last_notified_ver';
+            const alreadyNotified = silent && localStorage.getItem(notifiedKey) === latestTag;
+            if (!alreadyNotified) {
+                try { localStorage.setItem(notifiedKey, latestTag); } catch (_) {}
+                if (typeof showNotification === 'function') {
+                    showNotification(`🆕 StreamHub v${latestTag} ist verfügbar!`, 'info', {
+                        text: 'Öffnen',
+                        callback: () => {
+                            const isAndroid = /android/i.test(navigator.userAgent) || typeof Capacitor !== 'undefined';
+                            const target = (isAndroid && apkAsset) ? downloadUrl : openUrl;
+                            if (window.electronAPI?.openExternal) window.electronAPI.openExternal(target);
+                            else window.open(target, '_blank');
+                        }
+                    });
+                }
+                if (window.AndroidNativeTheme?.showUpdateNotification) {
+                    try {
+                        window.AndroidNativeTheme.showUpdateNotification(
+                            `StreamHub v${latestTag} verfügbar`,
+                            'Tippen, um die neueste Version herunterzuladen.',
+                            apkAsset ? downloadUrl : openUrl
+                        );
+                    } catch (_) {}
+                }
+            }
+        } else if (!silent) {
             const ghInfo = latestTag ? ` — GitHub-Release: v${latestTag}` : '';
             if (statusText) statusText.innerHTML = '✅ Du verwendest die aktuellste Version (<strong>' + currentVer + '</strong>' + ghInfo + ').';
             if (availableBox) availableBox.style.display = 'none';
         }
     } catch (e) {
-        if (statusText) statusText.innerHTML = '⚠️ Update-Prüfung fehlgeschlagen: ' + (e.message || e);
+        if (!silent && statusText) statusText.innerHTML = '⚠️ Update-Prüfung fehlgeschlagen: ' + (e.message || e);
         console.warn('[update] checkForUpdate error:', e);
     } finally {
-        if (btn) btn.disabled = false;
-        if (spinner) spinner.style.display = 'none';
+        if (!silent && btn) btn.disabled = false;
+        if (!silent && spinner) spinner.style.display = 'none';
     }
 }
 if (typeof window !== 'undefined') window.checkForUpdate = checkForUpdate;

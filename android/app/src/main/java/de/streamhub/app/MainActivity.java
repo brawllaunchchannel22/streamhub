@@ -398,6 +398,44 @@ public class MainActivity extends BridgeActivity {
                         }).start();
                     }
 
+                    // Native Android Push-/System-Benachrichtigung bei neuem GitHub-Release
+                    @android.webkit.JavascriptInterface
+                    public void showUpdateNotification(String title, String body, String url) {
+                        runOnUiThread(() -> {
+                            try {
+                                String channelId = "streamhub_updates";
+                                android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                                if (nm == null) return;
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    android.app.NotificationChannel ch = new android.app.NotificationChannel(
+                                        channelId,
+                                        "StreamHub Updates",
+                                        android.app.NotificationManager.IMPORTANCE_DEFAULT
+                                    );
+                                    ch.setDescription("Benachrichtigungen über neue StreamHub-Versionen");
+                                    nm.createNotificationChannel(ch);
+                                }
+                                Intent viewIntent = new Intent(Intent.ACTION_VIEW, Uri.parse(url != null && !url.isEmpty() ? url : "https://github.com/brawllaunchchannel22/streamhub/releases/latest"));
+                                viewIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                                int piFlags = PendingIntent.FLAG_UPDATE_CURRENT;
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) piFlags |= PendingIntent.FLAG_IMMUTABLE;
+                                PendingIntent pi = PendingIntent.getActivity(MainActivity.this, 9912, viewIntent, piFlags);
+
+                                android.app.Notification.Builder nb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
+                                    ? new android.app.Notification.Builder(MainActivity.this, channelId)
+                                    : new android.app.Notification.Builder(MainActivity.this);
+                                nb.setSmallIcon(android.R.drawable.stat_sys_download_done)
+                                    .setContentTitle(title != null ? title : "StreamHub Update verfügbar")
+                                    .setContentText(body != null ? body : "Tippen zum Herunterladen")
+                                    .setContentIntent(pi)
+                                    .setAutoCancel(true);
+                                nm.notify(9912, nb.build());
+                            } catch (Exception e) {
+                                android.util.Log.w("StreamHubUpdate", "Notification error: " + e.getMessage());
+                            }
+                        });
+                    }
+
                     // CORS-free native YouTube search & playlist parser via InnerTube JSON API
                     // (zero consent wall, tiny response, works reliably on EU mobile/WiFi IPs)
                     @android.webkit.JavascriptInterface

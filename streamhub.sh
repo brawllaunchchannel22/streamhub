@@ -1,2 +1,2 @@
 #!/bin/sh
-exec zypak-wrapper /app/lib/streamhub/dist/linux-unpacked/streamhub "$@"
+exec /app/lib/streamhub/streamhub --no-sandbox --disable-dev-shm-usage "$@"
