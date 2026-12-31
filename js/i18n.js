@@ -30,6 +30,7 @@ const I18N_STRINGS = {
         results_label: 'Ergebnisse',
         tab_recommendations: 'Vorschläge', tab_live: 'Live',
         loading_content: 'Lade Inhalte...', empty_title: 'Keine Ergebnisse gefunden', empty_sub: 'Versuche andere Suchbegriffe oder Filter',
+        wrapped_banner_tag: 'NEU · 2026',
         wrapped_banner_title: 'Dein StreamHub Wrapped',
         wrapped_banner_desc: 'Entdecke deine Top-Sender, Themen, Sehzeit & Streamer-Persönlichkeit als Story!',
         wrapped_banner_cta: 'Jetzt ansehen',
@@ -176,6 +177,7 @@ const I18N_STRINGS = {
         results_label: 'results',
         tab_recommendations: 'For You', tab_live: 'Live',
         loading_content: 'Loading content...', empty_title: 'No results found', empty_sub: 'Try different search terms or filters',
+        wrapped_banner_tag: 'NEW · 2026',
         wrapped_banner_title: 'Your StreamHub Wrapped',
         wrapped_banner_desc: 'Discover your top channels, topics, watch time & streamer persona as a story!',
         wrapped_banner_cta: 'Watch now',
@@ -322,6 +324,7 @@ const I18N_STRINGS = {
         results_label: 'résultats',
         tab_recommendations: 'Suggestions', tab_live: 'Direct',
         loading_content: 'Chargement...', empty_title: 'Aucun résultat', empty_sub: 'Essayez d’autres mots-clés ou filtres',
+        wrapped_banner_tag: 'NOUVEAU · 2026',
         wrapped_banner_title: 'Votre StreamHub Wrapped',
         wrapped_banner_desc: 'Découvrez vos chaînes, thèmes, temps de visionnage et profil en story !',
         wrapped_banner_cta: 'Découvrir',
@@ -468,6 +471,7 @@ const I18N_STRINGS = {
         results_label: 'resultados',
         tab_recommendations: 'Para ti', tab_live: 'En vivo',
         loading_content: 'Cargando contenido...', empty_title: 'Sin resultados', empty_sub: 'Prueba con otros términos o filtros',
+        wrapped_banner_tag: 'NUEVO · 2026',
         wrapped_banner_title: 'Tu StreamHub Wrapped',
         wrapped_banner_desc: '¡Descubre tus canales, temas, horas vistas y tu perfil en formato historia!',
         wrapped_banner_cta: 'Ver ahora',
@@ -614,6 +618,7 @@ const I18N_STRINGS = {
         results_label: 'risultati',
         tab_recommendations: 'Consigliati', tab_live: 'Diretta',
         loading_content: 'Caricamento...', empty_title: 'Nessun risultato', empty_sub: 'Prova con altri termini o filtri',
+        wrapped_banner_tag: 'NUOVO · 2026',
         wrapped_banner_title: 'Il tuo StreamHub Wrapped',
         wrapped_banner_desc: 'Scopri i tuoi canali, temi, ore di visione e la tua personalità in una storia!',
         wrapped_banner_cta: 'Scopri ora',
@@ -1222,9 +1227,11 @@ function applyLanguage(lang) {
     if (recTab)  recTab.innerHTML  = `<i class="fas fa-fire"></i> ${t('tab_recommendations')}`;
     if (liveTab) liveTab.innerHTML = `<i class="fas fa-circle" style="color:#ef4444;font-size:.6rem;"></i> ${t('tab_live')}`;
 
+    const wbTag   = document.querySelector('#openWrappedBtn .wrapped-banner-tag');
     const wbTitle = document.querySelector('#openWrappedBtn h3');
     const wbDesc  = document.querySelector('#openWrappedBtn p');
     const wbCta   = document.querySelector('#openWrappedBtn .wrapped-banner-cta');
+    if (wbTag)   wbTag.innerHTML     = `<i class="fas fa-star"></i> ${t('wrapped_banner_tag')}`;
     if (wbTitle) wbTitle.textContent = t('wrapped_banner_title');
     if (wbDesc)  wbDesc.textContent  = t('wrapped_banner_desc');
     if (wbCta)   wbCta.innerHTML     = `${t('wrapped_banner_cta')} <i class="fas fa-arrow-right"></i>`;

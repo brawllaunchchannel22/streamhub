@@ -79,8 +79,11 @@ function getBerlinDayLabel(offsetDays = 0) {
     if (offsetDays === 0) return typeof t === 'function' ? t('date_today') : 'Heute';
     if (offsetDays === 1) return typeof t === 'function' ? t('epg_tomorrow') : 'Morgen';
     const d = new Date(Date.now() + offsetDays * 86400000);
+    const localeMap = { de: 'de-DE', en: 'en-US', fr: 'fr-FR', es: 'es-ES', it: 'it-IT' };
+    const langCode = typeof getLang === 'function' ? getLang() : (typeof currentLang !== 'undefined' ? currentLang : 'de');
+    const locale = localeMap[langCode] || 'de-DE';
     try {
-        return new Intl.DateTimeFormat('de-DE', {
+        return new Intl.DateTimeFormat(locale, {
             timeZone: 'Europe/Berlin',
             weekday: 'short',
             day: '2-digit',
