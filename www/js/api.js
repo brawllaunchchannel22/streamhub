@@ -901,7 +901,7 @@ async function checkForUpdate(silent = false) {
         const data = await _fetchLatestGithubRelease();
         if (!data) throw new Error('Kein Release erreichbar');
         const latestTag = String(data.tag_name || '').replace(/^v/i, '').trim();
-        const currentVer = (typeof APP_VERSION !== 'undefined') ? APP_VERSION : '3.1.3';
+        const currentVer = (typeof APP_VERSION !== 'undefined') ? APP_VERSION : '3.1.4';
         const curVerEl = document.getElementById('updateCurrentVersion');
         if (curVerEl) curVerEl.textContent = currentVer;
         const isNewer = latestTag && _compareSemver(latestTag, currentVer) > 0;

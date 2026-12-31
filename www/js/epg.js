@@ -79,8 +79,11 @@ function getBerlinDayLabel(offsetDays = 0) {
     if (offsetDays === 0) return typeof t === 'function' ? t('date_today') : 'Heute';
     if (offsetDays === 1) return typeof t === 'function' ? t('epg_tomorrow') : 'Morgen';
     const d = new Date(Date.now() + offsetDays * 86400000);
+    const localeMap = { de: 'de-DE', en: 'en-US', fr: 'fr-FR', es: 'es-ES', it: 'it-IT' };
+    const langCode = typeof getLang === 'function' ? getLang() : (typeof currentLang !== 'undefined' ? currentLang : 'de');
+    const locale = localeMap[langCode] || 'de-DE';
     try {
-        return new Intl.DateTimeFormat('de-DE', {
+        return new Intl.DateTimeFormat(locale, {
             timeZone: 'Europe/Berlin',
             weekday: 'short',
             day: '2-digit',
@@ -138,7 +141,7 @@ async function _fetchJsonEpg(url, extraHeaders = {}) {
             }, 10000);
             window._nativeFetchPending[reqId] = (json) => { clearTimeout(timer); resolve(json); };
             try {
-                const ver = (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '3.1.3');
+                const ver = (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '3.1.4');
                 const headerEntries = Object.entries(extraHeaders || {});
                 if (headerEntries.length > 0 && typeof window.AndroidNativeTheme.fetchUrlWithHeader === 'function') {
                     window.AndroidNativeTheme.fetchUrlWithHeader(reqId, url, 'StreamHub/' + ver, headerEntries[0][0], String(headerEntries[0][1]));
