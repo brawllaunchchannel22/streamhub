@@ -1,6 +1,12 @@
-StreamHub is your central platform for content from German public broadcasters' media libraries (ARD, ZDF, Arte, 3Sat and more).
+StreamHub is an open-source app for public broadcasters' media libraries and live TV streams (ARD, ZDF, ARTE, 3sat, KiKA, regional and international channels).
 
 Features:
-- Access livestreams and on-demand media libraries from German broadcasters
-- Modern, fast user interface
-- Ad-free, 100% Open Source
+- Search media libraries with automatic series grouping, filters and typo suggestions
+- Live TV with electronic program guide (EPG), daily schedules and progress bars
+- Offline downloads saved directly to your device's Downloads folder (streaming, no RAM buffering)
+- Picture-in-Picture (PiP), playback resume, watchlist, watch later, playlists and subscriptions
+- Multiple profiles including Kids mode, local JSON backup/restore and yearly Wrapped summary
+- Optional GitHub update check in Settings (disabled by default)
+- Multilingual (DE, EN, FR, ES, IT), ad-free and MIT-licensed
+
+Note: YouTube search/playback and optional series posters (requires your own TMDB API key) connect to third-party services.

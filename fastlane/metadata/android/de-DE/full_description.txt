@@ -1,6 +1,12 @@
-StreamHub ist deine zentrale Plattform für Inhalte der deutschen öffentlich-rechtlichen Mediatheken (ARD, ZDF, Arte, 3Sat und mehr).
+StreamHub ist deine Open-Source-App für die Mediatheken und Livestreams deutscher sowie internationaler öffentlich-rechtlicher Sender (ARD, ZDF, ARTE, 3sat, KiKA, regionale Sender u. v. m.).
 
 Funktionen:
-- Zugriff auf Livestreams und Mediatheken deutscher Sender
-- Moderne, schnelle Benutzeroberfläche
-- Keine Werbung, 100% Open Source
+- Mediatheken durchsuchen mit automatischer Seriengruppierung, Filtern und Tippfehler-Erkennung
+- Live TV mit elektronischem Programmführer (EPG), Tagesprogramm und Fortschrittsanzeige
+- Offline-Downloads direkt in den Downloads-Ordner des Geräts (ohne RAM-Limit)
+- Bild-in-Bild (PiP), Videofortschritt, Merkliste, Später ansehen, eigene Playlists und Abonnements
+- Mehrere Profile inkl. Kinder-Modus, lokales Backup/Wiederherstellung und Jahresrückblick (Wrapped)
+- Optionaler Update-Check in den Einstellungen (standardmäßig deaktiviert)
+- Mehrsprachig (Deutsch, Englisch, Französisch, Spanisch, Italienisch), werbefrei und MIT-lizenziert
+
+Hinweis: Die Suche und Wiedergabe von YouTube-Inhalten sowie optionale Serien-Poster über einen eigenen TMDB-API-Schlüssel nutzen externe Dienste.

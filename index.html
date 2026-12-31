@@ -586,19 +586,24 @@
                     <div class="explore-embed-header">
                         <button id="ytEmbedBackBtn" class="explore-icon-btn" title="Zurück" aria-label="Zurück"><i class="fas fa-arrow-left"></i></button>
                         <span id="ytEmbedTitle" class="explore-embed-title">YouTube Player</span>
-                        <div class="explore-embed-actions">
-                            <button id="ytZoomMinusBtn" class="explore-icon-btn" title="Zoom -" aria-label="Zoom -"><i class="fas fa-search-minus"></i></button>
-                            <span id="ytZoomBadge" style="color:var(--text-secondary);font-size:0.78rem;font-weight:700;min-width:34px;text-align:center;align-self:center;">1.0×</span>
-                            <button id="ytZoomPlusBtn" class="explore-icon-btn" title="Zoom +" aria-label="Zoom +"><i class="fas fa-search-plus"></i></button>
-                            <button id="ytZoomResetBtn" class="explore-icon-btn" title="Zoom zurücksetzen" aria-label="Zoom zurücksetzen" style="display:none;"><i class="fas fa-undo"></i></button>
-                            <button id="ytOpenNewpipeBtn" class="explore-icon-btn" title="In NewPipe / Extern öffnen" aria-label="In NewPipe / Extern öffnen"><i class="fas fa-external-link-alt"></i></button>
-                            <button id="ytCloseEmbedBtn" class="explore-icon-btn" title="Schließen" aria-label="Schließen"><i class="fas fa-times"></i></button>
-                        </div>
+                        <button id="ytCloseEmbedBtn" class="explore-icon-btn" title="Schließen" aria-label="Schließen"><i class="fas fa-times"></i></button>
                     </div>
                     <div id="ytLoadingBar" class="yt-loading-bar" style="display:none;">
                         <div id="ytLoadingBarFill" class="yt-loading-bar-fill"></div>
                     </div>
                     <div id="ytPlayerHost" class="yt-player-host"></div>
+                    <div class="explore-embed-actions-bar" role="toolbar" aria-label="Videoaktionen">
+                        <button id="ytWatchlistBtn" class="yt-action-pill" title="Zur Merkliste" aria-label="Zur Merkliste"><i class="far fa-heart"></i> <span data-i18n="yt_action_save">Merkliste</span></button>
+                        <button id="ytWatchLaterBtn" class="yt-action-pill" title="Später ansehen" aria-label="Später ansehen"><i class="far fa-clock"></i> <span data-i18n="yt_action_later">Später</span></button>
+                        <button id="ytDownloadBtn" class="yt-action-pill" title="Herunterladen" aria-label="Herunterladen"><i class="fas fa-download"></i> <span data-i18n="yt_action_dl">Download</span></button>
+                        <div class="yt-action-zoom-group">
+                            <button id="ytZoomMinusBtn" class="explore-icon-btn yt-zoom-btn" title="Zoom -" aria-label="Zoom -"><i class="fas fa-search-minus"></i></button>
+                            <span id="ytZoomBadge" class="yt-zoom-badge">1.0×</span>
+                            <button id="ytZoomPlusBtn" class="explore-icon-btn yt-zoom-btn" title="Zoom +" aria-label="Zoom +"><i class="fas fa-search-plus"></i></button>
+                            <button id="ytZoomResetBtn" class="explore-icon-btn yt-zoom-btn" title="Zoom zurücksetzen" aria-label="Zoom zurücksetzen" style="display:none;"><i class="fas fa-undo"></i></button>
+                        </div>
+                        <button id="ytOpenNewpipeBtn" class="yt-action-pill" title="In NewPipe / Extern öffnen" aria-label="In NewPipe / Extern öffnen"><i class="fas fa-external-link-alt"></i> <span data-i18n="yt_action_ext">Extern</span></button>
+                    </div>
                 </div>
                 <div id="ytPlaylistsSection" style="display:none;margin-bottom:1.5rem;">
                     <h3 class="explore-sub-heading"><i class="fas fa-list-ul"></i> Playlists</h3>
@@ -800,7 +805,12 @@
                 <div class="settings-section" id="updateSection">
                     <h3><i class="fas fa-sync-alt" style="color:var(--primary-color,#6366f1);margin-right:.5rem;"></i>Updates</h3>
                     <div class="setting-item">
-                        <p class="setting-description" id="updateStatusText">Version <strong id="updateCurrentVersion">3.1.2</strong> ist installiert.</p>
+                        <p class="setting-description" id="updateStatusText">Version <strong id="updateCurrentVersion">3.1.3</strong> ist installiert.</p>
+                        <label class="checkbox-label" style="margin-top:10px;">
+                            <input type="checkbox" id="settingAutoUpdateCheck">
+                            <span id="settingAutoUpdateLabel">Automatisch nach Updates suchen (GitHub)</span>
+                        </label>
+                        <p class="setting-description" id="settingAutoUpdateDesc">Standardmäßig deaktiviert. Wenn aktiviert, fragt StreamHub beim Start api.github.com ab. Hinweis: APK-Updates direkt von GitHub umgehen die Prüfungen und Updates von F-Droid.</p>
                         <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px;">
                             <button id="checkUpdateBtn" class="btn-secondary"><i class="fas fa-sync-alt"></i> Nach Updates suchen</button>
                             <span id="updateSpinner" style="display:none"><i class="fas fa-spinner fa-spin"></i></span>
@@ -808,6 +818,7 @@
                         <div id="updateAvailableBox" style="display:none;margin-top:12px;padding:12px;background:rgba(99,102,241,0.12);border-radius:10px;border:1px solid rgba(99,102,241,0.3);">
                             <p style="margin:0 0 8px;font-weight:600;">Update verfügbar: <span id="updateNewVersion"></span></p>
                             <p id="updateChangelog" style="font-size:0.82rem;color:var(--text-secondary);margin:0 0 10px;white-space:pre-wrap;"></p>
+                            <p id="updateFdroidNote" style="font-size:0.78rem;color:var(--text-secondary);margin:0 0 10px;">Hinweis: Ein Update von GitHub umgeht F-Droids Prüfungen. F-Droid-Nutzer sollten Updates über F-Droid installieren.</p>
                             <button id="downloadUpdateBtn" class="btn-primary-inline"><i class="fas fa-download"></i> Herunterladen &amp; Installieren</button>
                         </div>
                     </div>
@@ -817,7 +828,7 @@
                     <div class="about-app-header">
                         <div class="about-app-title">
                             <strong>StreamHub</strong>
-                            <span class="version-badge" data-app-version>v3.1.2</span>
+                            <span class="version-badge" data-app-version>v3.1.3</span>
                             <span id="settingsPlatformBadge" class="platform-badge">Desktop / Android</span>
                         </div>
                         <p class="setting-description">Freie Open-Source-Mediathek-App (MIT-Lizenz) &mdash; ohne Werbung, Tracker oder externe CDNs.</p>
@@ -864,7 +875,7 @@
                 <button class="source-tab" data-source="playlists"><i class="fas fa-list-ul"></i> Playlists <span id="srcCountPl" class="src-count">…</span></button>
             </div>
             
-            <div id="loadingState" class="loading-state">
+            <div id="loadingState" class="loading-state" style="display:none;">
                 <div class="spinner"></div>
                 <p>Lade Inhalte...</p>
             </div>
@@ -902,8 +913,8 @@
     <footer class="footer">
         <div class="footer-content">
             <div class="footer-section">
-                <h4>StreamHub <span class="version-badge" data-app-version>v3.1.2</span></h4>
-                <p>Deine zentrale Plattform für deutsche öffentlich-rechtliche Inhalte.</p>
+                <h4>StreamHub <span class="version-badge" data-app-version>v3.1.3</span></h4>
+                <p>Deine zentrale Plattform für deutsche und internationale öffentlich-rechtliche Inhalte.</p>
             </div>
             <div class="footer-section">
                 <h4>Links</h4>
@@ -926,7 +937,7 @@
             </div>
         </div>
         <div class="footer-bottom">
-            <p>StreamHub <span data-app-version>v3.1.2</span> &bull; Freies Open-Source-Projekt (MIT-Lizenz). Alle Medieninhalte und Marken gehören den jeweiligen Rundfunkanstalten.</p>
+            <p>StreamHub <span data-app-version>v3.1.3</span> &bull; Freies Open-Source-Projekt (MIT-Lizenz). Alle Medieninhalte und Marken gehören den jeweiligen Rundfunkanstalten.</p>
         </div>
     </footer>
 
@@ -1250,8 +1261,15 @@
     <script src="js/thumbnails.js"></script>
     <script src="js/cards.js"></script>
     <script src="js/api.js"></script>
+    <script src="js/epg.js"></script>
     <script src="js/player.js"></script>
+    <script src="js/player-controls.js"></script>
     <script src="js/pages.js"></script>
+    <script src="js/live-tv.js"></script>
+    <script src="js/local-videos.js"></script>
+    <script src="js/settings.js"></script>
+    <script src="js/downloads.js"></script>
+    <script src="js/explore.js"></script>
     <script src="js/wrapped.js"></script>
     <script src="js/ui-controls.js"></script>
     <script src="js/main.js"></script>

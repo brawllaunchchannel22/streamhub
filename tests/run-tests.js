@@ -377,6 +377,27 @@ try {
     const emptyW = wrappedOut.computeWrappedData(2026);
     assert(emptyW.totalVideos === 0 && emptyW.topChannel === null && emptyW.longestStreak === 0,
         'Leerer Verlauf liefert sauberen 0-Zustand ohne Crash');
+
+    // YouTube-Videos in Wrapped (inkl. String-Dauer "12:30" und numerischer Dauer)
+    const mockWithYt = [
+        ...mockRecent,
+        { _isYoutube: true, videoId: 'abc12345678', title: 'YT Doku', channel: 'Simplicissimus', duration: '12:30', watchedAt: '2026-12-04T20:00:00Z' },
+        { _isYoutube: true, videoId: 'def12345678', title: 'YT Review', channel: 'Simplicissimus', duration: 600, watchedAt: '2026-12-05T20:00:00Z' },
+    ];
+    wrappedFn(
+        lsMock,
+        () => mockWithYt,
+        () => [], () => [], () => [], () => [], () => [],
+        () => ({ name: 'Alex' }),
+        storageApi.getVideoProgressKey,
+        (k) => k,
+        wrappedOut
+    );
+    const ytW = wrappedOut.computeWrappedData(2026);
+    assert(ytW.totalVideos === 5, 'Wrapped zählt Mediathek + YouTube-Videos zusammen (5)');
+    assert(ytW.youtubeVideos === 2, 'Wrapped erkennt 2 YouTube-Videos');
+    assert(ytW.youtubeMinutes === Math.round((750 + 600) / 60), 'Wrapped parst YouTube MM:SS + Sekunden korrekt');
+    assert(ytW.topVideos.some(v => v.isYoutube && v.title === 'YT Doku'), 'Wrapped markiert YouTube-Videos in topVideos');
 } catch (e) {
     fail('computeWrappedData', e.message);
 }

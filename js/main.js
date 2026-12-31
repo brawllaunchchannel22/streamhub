@@ -212,6 +212,23 @@ function attachEventListeners() {
         });
     }
 
+    // Hilfsfunktion: Suchleiste leeren, Fokus lösen und Dropdown schließen (z. B. bei Startseite/Logo)
+    const resetAndCollapseSearch = () => {
+        if (searchInput) {
+            searchInput.value = '';
+            try { searchInput.blur(); } catch (_) {}
+        }
+        hideSearchHistoryDropdown();
+        currentQuery = '';
+        currentCategory = '';
+        currentResults = [];
+        if (typeof _clearAutoRetry === 'function') _clearAutoRetry();
+        if (typeof _updateIntegratedYoutubeSearch === 'function') _updateIntegratedYoutubeSearch('');
+        const searchBox = document.querySelector('.search-box');
+        if (searchBox) searchBox.classList.remove('search-expanded', 'focused', 'active');
+    };
+    window._resetAndCollapseSearch = resetAndCollapseSearch;
+
     // Kategorie-Leiste oben
     document.querySelectorAll('.nav-categories a').forEach(link => {
         link.addEventListener('click', (e) => {
@@ -223,10 +240,15 @@ function attachEventListeners() {
             const page     = e.currentTarget.dataset.page;
 
             if (page) {
-                navigateToPage(page);
+                if (page === 'home') {
+                    resetAndCollapseSearch();
+                    navigateToPage('home');
+                    loadDefaultContent();
+                } else {
+                    navigateToPage(page);
+                }
             } else if (category === 'home') {
-                if (searchInput) searchInput.value = '';
-                currentQuery = ''; currentCategory = ''; currentResults = [];
+                resetAndCollapseSearch();
                 navigateToPage('home');
                 loadDefaultContent();
             } else if (category) {
@@ -252,8 +274,7 @@ function attachEventListeners() {
     const logoEl = document.querySelector('.logo');
     if (logoEl) {
         const goHome = () => {
-            if (searchInput) searchInput.value = '';
-            currentQuery = ''; currentCategory = ''; currentResults = [];
+            resetAndCollapseSearch();
             document.querySelectorAll('.nav-categories a').forEach(l => l.classList.remove('active'));
             const startTab = document.querySelector('.nav-categories a[data-category="home"]');
             if (startTab) startTab.classList.add('active');
@@ -376,6 +397,12 @@ function attachEventListeners() {
             e.preventDefault();
             const page = e.currentTarget.dataset.page;
             if (!page) return;
+            if (page === 'home') {
+                resetAndCollapseSearch();
+                document.querySelectorAll('.nav-categories a').forEach(l => l.classList.remove('active'));
+                const startTab = document.querySelector('.nav-categories a[data-category="home"]');
+                if (startTab) startTab.classList.add('active');
+            }
             navigateToPage(page);
             if (hamburgerSidebar) hamburgerSidebar.classList.remove('active');
             if (sidebarBackdrop)  sidebarBackdrop.classList.remove('active');
@@ -939,7 +966,7 @@ function init() {
         }, 1200);
         setTimeout(() => checkAbosForNewContent(), 3000);
         setTimeout(() => {
-            if (typeof window.checkForUpdate === 'function') {
+            if (localStorage.getItem('streamhub_auto_update_check') === 'true' && typeof window.checkForUpdate === 'function') {
                 window.checkForUpdate(true);
             }
         }, 4500);
@@ -976,7 +1003,9 @@ function setHomeTab(tab, opts = {}) {
     const loadMoreContainer = document.querySelector('.load-more-container');
     const sentinel = document.getElementById('loadMoreSentinel');
     if (tab === 'live') {
+        if (typeof _clearAutoRetry === 'function') _clearAutoRetry();
         if (typeof showLoading === 'function') showLoading(false);
+        if (typeof showEmpty === 'function') showEmpty(false);
         if (videoGrid) videoGrid.style.display = 'none';
         if (loadMoreContainer) loadMoreContainer.style.display = 'none';
         if (sentinel) sentinel.style.display = 'none';

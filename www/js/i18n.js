@@ -100,6 +100,9 @@ const I18N_STRINGS = {
         set_profiles_desc: 'Verwalte getrennte Profile für Familie, Kinder oder verschiedene Interessen (Merkliste, Verlauf und Playlists sind pro Profil getrennt).',
         set_backup_desc: 'Sichere deine Favoriten, Watchlists und Einstellungen in einer JSON-Datei oder übertrage sie auf dein Smartphone/Tablet ohne Online-Konto.',
         set_version_installed: 'Version {v} ist installiert.',
+        set_auto_update: 'Automatisch nach Updates suchen (GitHub)',
+        set_auto_update_desc: 'Standardmäßig deaktiviert. Wenn aktiviert, fragt StreamHub beim Start api.github.com ab. Hinweis: APK-Updates direkt von GitHub umgehen die Prüfungen und Updates von F-Droid.',
+        set_update_fdroid_note: 'Hinweis: Ein Update von GitHub umgeht F-Droids Prüfungen. F-Droid-Nutzer sollten Updates über F-Droid installieren.',
         prof_tap_activate: 'Tippen zum Aktivieren',
         prof_edit_title: 'Profil bearbeiten',
         prof_create_title: 'Neues Profil erstellen',
@@ -144,7 +147,21 @@ const I18N_STRINGS = {
         yt_playlists_lbl: 'Playlists', yt_videos_lbl: 'Videos',
         yt_zoom_reset: 'Zoom zurücksetzen', yt_zoom_title: 'Video-Zoom', yt_exit_fs: 'Vollbild verlassen',
         player_miniplayer: 'Miniplayer', player_trailer: 'Trailer', player_close_trailer: 'Trailer schließen',
-        player_pip: 'PiP', abos_ph: 'Suchbegriff abonnieren, z.B. „Tatort“, „Weltspiegel“...'
+        player_pip: 'PiP', abos_ph: 'Suchbegriff abonnieren, z.B. „Tatort“, „Weltspiegel“...',
+        yt_action_save: 'Merkliste', yt_action_later: 'Später', yt_action_dl: 'Download', yt_action_ext: 'Extern',
+        err_load_title: 'Fehler beim Laden', err_offline_msg: 'Verbindung zur Mediathek fehlgeschlagen',
+        err_retry_btn: 'Erneut versuchen', err_retry_in: 'Automatischer Versuch in {s}s…',
+        rec_error_title: 'Empfehlungen konnten nicht geladen werden',
+        rec_error_sub: 'Prüfe deine Internetverbindung oder suche direkt oben nach einem Titel.',
+        dl_queued: 'Warteschlange', dl_open_lbl: 'Öffnen', dl_cancel_lbl: 'Abbrechen',
+        dl_retry_lbl: 'Erneut versuchen', dl_remove_lbl: 'Entfernen',
+        dl_done_toast: 'Download abgeschlossen: „{title}“',
+        dl_open_folder_unsupported: 'Ordner-Öffnen ist nur auf Android oder in der Desktop-App verfügbar.',
+        yt_show_all: 'Alle {n} anzeigen', yt_show_less: 'Weniger anzeigen',
+        dl_preparing_msg: 'Bereite Download für „{title}“ vor…',
+        dl_started_msg: 'Download gestartet: „{title}“',
+        dl_no_mp4_msg: 'Direkter MP4-Stream gerade nicht verfügbar — öffne das Video extern (z. B. in NewPipe).',
+        dl_open_ext: 'Extern öffnen'
     },
     en: {
         nav_home: 'Home', nav_start: 'Home', nav_history: 'History',
@@ -229,6 +246,9 @@ const I18N_STRINGS = {
         set_profiles_desc: 'Manage separate profiles for family, kids or different interests (watchlist, history and playlists are stored per profile).',
         set_backup_desc: 'Back up your favorites, watchlists and settings to a JSON file or transfer them to your phone/tablet without an online account.',
         set_version_installed: 'Version {v} is installed.',
+        set_auto_update: 'Automatically check for updates (GitHub)',
+        set_auto_update_desc: 'Disabled by default. When enabled, StreamHub queries api.github.com at startup. Note: downloading an APK directly from GitHub bypasses F-Droid\'s checks and updates.',
+        set_update_fdroid_note: 'Note: updating from GitHub bypasses F-Droid\'s checks. F-Droid users should update via F-Droid.',
         prof_tap_activate: 'Tap to activate',
         prof_edit_title: 'Edit profile',
         prof_create_title: 'Create new profile',
@@ -273,7 +293,21 @@ const I18N_STRINGS = {
         yt_playlists_lbl: 'Playlists', yt_videos_lbl: 'Videos',
         yt_zoom_reset: 'Reset zoom', yt_zoom_title: 'Video zoom', yt_exit_fs: 'Exit fullscreen',
         player_miniplayer: 'Miniplayer', player_trailer: 'Trailer', player_close_trailer: 'Close trailer',
-        player_pip: 'PiP', abos_ph: 'Subscribe to search term, e.g. "Tatort", "Documentary"...'
+        player_pip: 'PiP', abos_ph: 'Subscribe to search term, e.g. "Tatort", "Documentary"...',
+        yt_action_save: 'Watchlist', yt_action_later: 'Later', yt_action_dl: 'Download', yt_action_ext: 'External',
+        err_load_title: 'Failed to load', err_offline_msg: 'Could not connect to the media library',
+        err_retry_btn: 'Try again', err_retry_in: 'Retrying automatically in {s}s…',
+        rec_error_title: 'Could not load recommendations',
+        rec_error_sub: 'Check your internet connection or search for a title above.',
+        dl_queued: 'Queued', dl_open_lbl: 'Open', dl_cancel_lbl: 'Cancel',
+        dl_retry_lbl: 'Retry', dl_remove_lbl: 'Remove',
+        dl_done_toast: 'Download complete: “{title}”',
+        dl_open_folder_unsupported: 'Opening the folder is only available on Android or Desktop.',
+        yt_show_all: 'Show all {n}', yt_show_less: 'Show less',
+        dl_preparing_msg: 'Preparing download for “{title}”…',
+        dl_started_msg: 'Download started: “{title}”',
+        dl_no_mp4_msg: 'Direct MP4 stream is currently unavailable — open the video externally (e.g. in NewPipe).',
+        dl_open_ext: 'Open externally'
     },
     fr: {
         nav_home: 'Accueil', nav_start: 'Accueil', nav_history: 'Historique',
@@ -358,6 +392,9 @@ const I18N_STRINGS = {
         set_profiles_desc: 'Gérez des profils séparés pour la famille, les enfants ou vos centres d’intérêt (liste, historique et playlists séparés).',
         set_backup_desc: 'Sauvegardez vos favoris, listes et paramètres dans un fichier JSON ou transférez-les sur mobile/tablette sans compte en ligne.',
         set_version_installed: 'La version {v} est installée.',
+        set_auto_update: 'Rechercher automatiquement les mises à jour (GitHub)',
+        set_auto_update_desc: 'Désactivé par défaut. Si activé, StreamHub interroge api.github.com au démarrage. Remarque : les mises à jour APK depuis GitHub contournent les vérifications de F-Droid.',
+        set_update_fdroid_note: 'Remarque : une mise à jour depuis GitHub contourne les vérifications de F-Droid.',
         prof_tap_activate: 'Appuyer pour activer',
         prof_edit_title: 'Modifier le profil',
         prof_create_title: 'Créer un profil',
@@ -402,7 +439,21 @@ const I18N_STRINGS = {
         yt_playlists_lbl: 'Playlists', yt_videos_lbl: 'Vidéos',
         yt_zoom_reset: 'Réinitialiser le zoom', yt_zoom_title: 'Zoom vidéo', yt_exit_fs: 'Quitter le plein écran',
         player_miniplayer: 'Mini-lecteur', player_trailer: 'Bande-annonce', player_close_trailer: 'Fermer la bande-annonce',
-        player_pip: 'PiP', abos_ph: 'S’abonner à un terme, ex. « ARTE », « Documentaire »...'
+        player_pip: 'PiP', abos_ph: 'S’abonner à un terme, ex. « ARTE », « Documentaire »...',
+        yt_action_save: 'Ma liste', yt_action_later: 'Plus tard', yt_action_dl: 'Télécharger', yt_action_ext: 'Externe',
+        err_load_title: 'Erreur de chargement', err_offline_msg: 'Connexion à la médiathèque impossible',
+        err_retry_btn: 'Réessayer', err_retry_in: 'Nouvel essai automatique dans {s}s…',
+        rec_error_title: 'Impossible de charger les recommandations',
+        rec_error_sub: 'Vérifiez votre connexion Internet ou recherchez un titre ci-dessus.',
+        dl_queued: 'En attente', dl_open_lbl: 'Ouvrir', dl_cancel_lbl: 'Annuler',
+        dl_retry_lbl: 'Réessayer', dl_remove_lbl: 'Supprimer',
+        dl_done_toast: 'Téléchargement terminé : « {title} »',
+        dl_open_folder_unsupported: 'L’ouverture du dossier est disponible uniquement sur Android ou Desktop.',
+        yt_show_all: 'Tout afficher ({n})', yt_show_less: 'Afficher moins',
+        dl_preparing_msg: 'Préparation du téléchargement de « {title} »…',
+        dl_started_msg: 'Téléchargement démarré : « {title} »',
+        dl_no_mp4_msg: 'Flux MP4 direct indisponible — ouvrez la vidéo en externe (ex. NewPipe).',
+        dl_open_ext: 'Ouvrir en externe'
     },
     es: {
         nav_home: 'Inicio', nav_start: 'Inicio', nav_history: 'Historial',
@@ -487,6 +538,9 @@ const I18N_STRINGS = {
         set_profiles_desc: 'Gestiona perfiles separados para familia, niños o distintos intereses (listas, historial y playlists por perfil).',
         set_backup_desc: 'Guarda tus favoritos, listas y ajustes en un archivo JSON o transfiérelos a tu móvil/tablet sin cuenta online.',
         set_version_installed: 'La versión {v} está instalada.',
+        set_auto_update: 'Buscar actualizaciones automáticamente (GitHub)',
+        set_auto_update_desc: 'Desactivado por defecto. Si se activa, StreamHub consulta api.github.com al iniciar. Nota: las actualizaciones APK desde GitHub omiten las verificaciones de F-Droid.',
+        set_update_fdroid_note: 'Nota: actualizar desde GitHub omite las verificaciones de F-Droid.',
         prof_tap_activate: 'Toca para activar',
         prof_edit_title: 'Editar perfil',
         prof_create_title: 'Crear nuevo perfil',
@@ -531,7 +585,21 @@ const I18N_STRINGS = {
         yt_playlists_lbl: 'Listas', yt_videos_lbl: 'Vídeos',
         yt_zoom_reset: 'Restablecer zoom', yt_zoom_title: 'Zoom de vídeo', yt_exit_fs: 'Salir de pantalla completa',
         player_miniplayer: 'Miniplayer', player_trailer: 'Tráiler', player_close_trailer: 'Cerrar tráiler',
-        player_pip: 'PiP', abos_ph: 'Suscribirse a término, p. ej. «Documental»...'
+        player_pip: 'PiP', abos_ph: 'Suscribirse a término, p. ej. «Documental»...',
+        yt_action_save: 'Mi lista', yt_action_later: 'Más tarde', yt_action_dl: 'Descargar', yt_action_ext: 'Externo',
+        err_load_title: 'Error al cargar', err_offline_msg: 'No se pudo conectar con la mediateca',
+        err_retry_btn: 'Reintentar', err_retry_in: 'Reintento automático en {s}s…',
+        rec_error_title: 'No se pudieron cargar las recomendaciones',
+        rec_error_sub: 'Comprueba tu conexión a Internet o busca un título arriba.',
+        dl_queued: 'En cola', dl_open_lbl: 'Abrir', dl_cancel_lbl: 'Cancelar',
+        dl_retry_lbl: 'Reintentar', dl_remove_lbl: 'Eliminar',
+        dl_done_toast: 'Descarga completada: «{title}»',
+        dl_open_folder_unsupported: 'Abrir la carpeta solo está disponible en Android o escritorio.',
+        yt_show_all: 'Mostrar los {n}', yt_show_less: 'Mostrar menos',
+        dl_preparing_msg: 'Preparando descarga de «{title}»…',
+        dl_started_msg: 'Descarga iniciada: «{title}»',
+        dl_no_mp4_msg: 'Flujo MP4 directo no disponible — abre el vídeo externamente (p. ej. en NewPipe).',
+        dl_open_ext: 'Abrir externamente'
     },
     it: {
         nav_home: 'Home', nav_start: 'Home', nav_history: 'Cronologia',
@@ -616,6 +684,9 @@ const I18N_STRINGS = {
         set_profiles_desc: 'Gestisci profili separati per famiglia, bambini o interessi diversi (liste, cronologia e playlist separate per profilo).',
         set_backup_desc: 'Salva preferiti, liste e impostazioni in un file JSON o trasferiscili su smartphone/tablet senza account online.',
         set_version_installed: 'Versione {v} installata.',
+        set_auto_update: 'Controlla automaticamente gli aggiornamenti (GitHub)',
+        set_auto_update_desc: 'Disattivato per impostazione predefinita. Se attivato, StreamHub contatta api.github.com all\'avvio. Nota: gli aggiornamenti APK da GitHub aggirano i controlli di F-Droid.',
+        set_update_fdroid_note: 'Nota: aggiornare da GitHub aggira i controlli di F-Droid.',
         prof_tap_activate: 'Tocca per attivare',
         prof_edit_title: 'Modifica profilo',
         prof_create_title: 'Crea nuovo profilo',
@@ -660,7 +731,21 @@ const I18N_STRINGS = {
         yt_playlists_lbl: 'Playlist', yt_videos_lbl: 'Video',
         yt_zoom_reset: 'Reimposta zoom', yt_zoom_title: 'Zoom video', yt_exit_fs: 'Esci da schermo intero',
         player_miniplayer: 'Miniplayer', player_trailer: 'Trailer', player_close_trailer: 'Chiudi trailer',
-        player_pip: 'PiP', abos_ph: 'Iscriviti a un termine, es. «Documentario»...'
+        player_pip: 'PiP', abos_ph: 'Iscriviti a un termine, es. «Documentario»...',
+        yt_action_save: 'La mia lista', yt_action_later: 'Più tardi', yt_action_dl: 'Scarica', yt_action_ext: 'Esterno',
+        err_load_title: 'Errore di caricamento', err_offline_msg: 'Impossibile connettersi alla mediateca',
+        err_retry_btn: 'Riprova', err_retry_in: 'Nuovo tentativo automatico tra {s}s…',
+        rec_error_title: 'Impossibile caricare i consigli',
+        rec_error_sub: 'Controlla la connessione Internet o cerca un titolo sopra.',
+        dl_queued: 'In coda', dl_open_lbl: 'Apri', dl_cancel_lbl: 'Annulla',
+        dl_retry_lbl: 'Riprova', dl_remove_lbl: 'Rimuovi',
+        dl_done_toast: 'Download completato: “{title}”',
+        dl_open_folder_unsupported: 'L’apertura della cartella è disponibile solo su Android o desktop.',
+        yt_show_all: 'Mostra tutti ({n})', yt_show_less: 'Mostra meno',
+        dl_preparing_msg: 'Preparazione download di “{title}”…',
+        dl_started_msg: 'Download avviato: “{title}”',
+        dl_no_mp4_msg: 'Flusso MP4 diretto non disponibile — apri il video esternamente (es. NewPipe).',
+        dl_open_ext: 'Apri esternamente'
     }
 };
 
@@ -828,7 +913,7 @@ function applyLanguage(lang) {
     const fBottom = document.querySelector('footer.footer .footer-bottom p');
     if (fBottom) {
         const verSpan = fBottom.querySelector('[data-app-version]');
-        fBottom.innerHTML = `StreamHub ${verSpan ? verSpan.outerHTML : 'v3.1.2'} &bull; ${t('footer_copyright')}`;
+        fBottom.innerHTML = `StreamHub ${verSpan ? verSpan.outerHTML : 'v3.1.3'} &bull; ${t('footer_copyright')}`;
     }
 
     // Settings Page (#settingsPage)
@@ -893,9 +978,15 @@ function applyLanguage(lang) {
     }
     const updTxt = document.getElementById('updateStatusText');
     if (updTxt) {
-        const vStr = (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '3.1.2');
+        const vStr = (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '3.1.3');
         updTxt.innerHTML = t('set_version_installed').replace('{v}', `<strong id="updateCurrentVersion">${vStr}</strong>`);
     }
+    const updAutoLbl = document.getElementById('settingAutoUpdateLabel');
+    if (updAutoLbl) updAutoLbl.textContent = t('set_auto_update');
+    const updAutoDesc = document.getElementById('settingAutoUpdateDesc');
+    if (updAutoDesc) updAutoDesc.textContent = t('set_auto_update_desc');
+    const updFdroidNote = document.getElementById('updateFdroidNote');
+    if (updFdroidNote) updFdroidNote.textContent = t('set_update_fdroid_note');
 
     // About Card in Settings
     const aboutDesc = document.querySelector('.settings-about-card .about-app-desc, .settings-about-card p');
@@ -996,6 +1087,12 @@ function applyLanguage(lang) {
     setBtnIcon('backFromPlaylistDetail', 'btn_back');
     setSpan('#playlistDetailEmpty h3', 'pl_det_empty_h');
     setSpan('#playlistDetailEmpty p', 'pl_det_empty_p');
+
+    // Generische [data-i18n]-Elemente automatisch übersetzen (z. B. YouTube-Actionbar)
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (key) el.textContent = t(key);
+    });
 
     // Home Sort Buttons & Player Labels & Modals
     setBtnIcon('miniplayerActionBtn', 'player_miniplayer');

@@ -364,6 +364,9 @@ function openCardContextMenu(item, cardEl, event) {
 
     const inWLater   = isInWatchLater(item);
     const inWL       = isInWatchlist(item);
+    const isYt       = Boolean(item._isYoutube || item.videoId);
+    const dlUrl      = item.url_video_hd || item.url_video || item.url_video_low || '';
+    const canDownload = isYt || (Boolean(dlUrl) && !String(dlUrl).includes('.m3u8'));
     const playlists  = getPlaylists();
     const itemHistKey = typeof getHistoryItemKey === 'function' ? getHistoryItemKey(item) : '';
     const inHistory  = typeof getRecentlyWatched === 'function'
@@ -378,12 +381,17 @@ function openCardContextMenu(item, cardEl, event) {
     const selLbl = typeof t === 'function' ? t('batch_select') : 'Auswählen';
     menu.innerHTML = `
         <div style="font-weight:700;font-size:0.95rem;padding:8px 12px 12px;border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cbd5e1;">
-            <i class="fas fa-play-circle" style="color:var(--primary-color);margin-right:6px;"></i> ${item.title}
+            <i class="${isYt ? 'fab fa-youtube' : 'fas fa-play-circle'}" style="color:${isYt ? '#ff4d4f' : 'var(--primary-color)'};margin-right:6px;"></i> ${item.title}
         </div>
         <button class="ctx-btn ctx-select">
             <i class="fas fa-check-circle" style="color:#6366f1;"></i>
             ${selLbl}
         </button>
+        ${canDownload ? `
+        <button class="ctx-btn ctx-download">
+            <i class="fas fa-download" style="color:#22c55e;"></i>
+            Herunterladen
+        </button>` : ''}
         <button class="ctx-btn ctx-watchlater">
             <i class="${inWLater ? 'fas' : 'far'} fa-clock" style="color:#f59e0b;"></i>
             ${inWLater ? (typeof t === 'function' ? t('ctx_wlater_remove') : 'Aus „Später ansehen" entfernen') : (typeof t === 'function' ? t('ctx_wlater_add') : 'Zu „Später ansehen" hinzufügen')}
@@ -434,6 +442,14 @@ function openCardContextMenu(item, cardEl, event) {
         }
         if (cardEl && typeof window._toggleCardBatchSelect === 'function') {
             window._toggleCardBatchSelect(cardEl, item);
+        }
+    });
+    bindCtxBtn(menu.querySelector('.ctx-download'), () => {
+        closeCtx();
+        if (isYt && typeof window.downloadYoutubeItem === 'function') {
+            window.downloadYoutubeItem(item);
+        } else if (dlUrl && typeof startDownload === 'function') {
+            startDownload(dlUrl, item.title || 'video');
         }
     });
     bindCtxBtn(menu.querySelector('.ctx-watchlater'), () => { toggleWatchLater(item, wlaterBtn); closeCtx(); });
@@ -501,7 +517,7 @@ function createVideoCard(item, index) {
     const inWLater = isInWatchLater(item);
 
     const ytThumbImg = (isYt && item.thumbnail)
-        ? `<img class="thumbnail-image yt-history-thumb" src="${item.thumbnail}" alt="" loading="lazy" decoding="async">`
+        ? `<img class="thumbnail-image yt-history-thumb" src="${item.thumbnail}" alt="" loading="${index < 6 ? 'eager' : 'lazy'}" decoding="async" referrerpolicy="no-referrer" onload="this.style.opacity='1';var l=this.parentElement&&this.parentElement.querySelector('.thumb-overlay-logo');if(l)l.style.opacity='0';" onerror="this.style.display='none';">`
         : '';
     card.innerHTML = `
         <div class="video-thumbnail" id="${thumbnailId}" style="background:${gradient};">
@@ -1173,21 +1189,27 @@ async function openSeriesDetail(seriesName, episodes) {
 
 // ── UI State Helpers ─────────────────────────────────────────────────────────
 
-/** Shows/hides the loading state overlay. */
+/** Shows/hides the loading state overlay. Never leaves a spinner stuck above loaded cards. */
 function showLoading(show) {
-    if (loadingState) loadingState.style.display = show ? 'flex' : 'none';
+    const el = loadingState || document.getElementById('loadingState');
+    const vg = videoGrid || document.getElementById('videoGrid');
+    const em = emptyState || document.getElementById('emptyState');
+    if (el) el.style.display = show ? 'flex' : 'none';
     if (show) {
-        if (emptyState) emptyState.style.display = 'none';
-        if (videoGrid)  videoGrid.innerHTML       = '';
+        if (em) em.style.display = 'none';
+        if (vg) vg.innerHTML = '';
     }
 }
 
 /** Shows/hides the empty state overlay. */
 function showEmpty(show) {
-    if (emptyState) emptyState.style.display = show ? 'flex' : 'none';
+    const el = loadingState || document.getElementById('loadingState');
+    const vg = videoGrid || document.getElementById('videoGrid');
+    const em = emptyState || document.getElementById('emptyState');
+    if (em) em.style.display = show ? 'flex' : 'none';
     if (show) {
-        if (loadingState) loadingState.style.display = 'none';
-        if (videoGrid)    videoGrid.innerHTML          = '';
+        if (el) el.style.display = 'none';
+        if (vg) vg.innerHTML = '';
     }
 }
 

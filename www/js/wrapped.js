@@ -72,6 +72,24 @@ function _wrappedGetKey(key) {
     return typeof getProfileKey === 'function' ? getProfileKey(key) : key;
 }
 
+function _parseWrappedDurationSeconds(item) {
+    if (!item) return 0;
+    const candidates = [item.duration, item.durationText];
+    for (const raw of candidates) {
+        if (typeof raw === 'number' && Number.isFinite(raw) && raw > 0) return Math.round(raw);
+        const s = String(raw || '').trim();
+        if (!s) continue;
+        if (/^\d+(:\d{1,2}){1,2}$/.test(s)) {
+            const parts = s.split(':').map(n => parseInt(n, 10) || 0);
+            if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+            return parts[0] * 60 + parts[1];
+        }
+        const n = Number(s);
+        if (Number.isFinite(n) && n > 0) return Math.round(n);
+    }
+    return 0;
+}
+
 /**
  * Aggregiert alle lokalen Nutzungsdaten für StreamHub Wrapped.
  * @param {number} [year]
@@ -108,29 +126,45 @@ function computeWrappedData(year = new Date().getFullYear()) {
     const daysMap  = {};
     const dateSet  = new Set();
     let longestVideo = null;
+    let youtubeVideos = 0;
+    let youtubeSeconds = 0;
+    let mediathekVideos = 0;
 
     const WEEKDAYS = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 
     recent.forEach(item => {
         if (!item) return;
+        const isYt = Boolean(item._isYoutube || item.videoId);
         const k = typeof getVideoProgressKey === 'function' ? getVideoProgressKey(item) : (item.url_video_hd || item.title || '');
-        const dur = Number(item.duration) || 0;
+        const dur = _parseWrappedDurationSeconds(item);
+        const progSec = (k && progressMap[k] && typeof progressMap[k].currentTime === 'number' && progressMap[k].currentTime > 0)
+            ? progressMap[k].currentTime
+            : 0;
+        if (isYt) {
+            youtubeVideos++;
+            youtubeSeconds += progSec > 0 ? progSec : dur;
+        } else {
+            mediathekVideos++;
+        }
         if (k && !countedKeys.has(k) && dur > 0) {
             totalSeconds += dur;
             countedKeys.add(k);
         }
 
-        if (item.channel) {
-            channels[item.channel] = (channels[item.channel] || 0) + 1;
+        const chName = item.channel || (isYt ? 'YouTube' : '');
+        if (chName) {
+            channels[chName] = (channels[chName] || 0) + 1;
         }
-        if (item.topic) {
-            topics[item.topic] = (topics[item.topic] || 0) + 1;
+        const topicName = item.topic || (isYt ? 'YouTube' : '');
+        if (topicName) {
+            topics[topicName] = (topics[topicName] || 0) + 1;
         }
         if (dur > 0 && (!longestVideo || dur > longestVideo.duration)) {
             longestVideo = {
                 title: item.title || 'Unbekanntes Video',
-                channel: item.channel || '',
-                duration: dur
+                channel: chName,
+                duration: dur,
+                isYoutube: isYt
             };
         }
         if (item.watchedAt) {
@@ -215,7 +249,17 @@ function computeWrappedData(year = new Date().getFullYear()) {
         abosCount: abos.length,
         searchCount: searches.length,
         topSearch: searches[0] || null,
-        topVideos: recent.slice(0, 4).map(v => ({ title: v.title || '', channel: v.channel || '' })),
+        topVideos: recent.slice(0, 4).map(v => {
+            const isYt = Boolean(v._isYoutube || v.videoId);
+            return {
+                title: v.title || '',
+                channel: v.channel || (isYt ? 'YouTube' : ''),
+                isYoutube: isYt
+            };
+        }),
+        youtubeVideos,
+        youtubeMinutes: Math.round(youtubeSeconds / 60),
+        mediathekVideos,
         uniqueChannelsCount: Object.keys(channels).length
     };
 
@@ -592,6 +636,7 @@ function _buildWrappedSlides(d) {
                 <div class="wrapped-pill-row">
                     <span class="wrapped-pill"><i class="fas fa-film"></i> ${d.totalVideos} ${_wt('videos')}</span>
                     <span class="wrapped-pill"><i class="fas fa-broadcast-tower"></i> ${d.uniqueChannelsCount} ${_wt('channels')}</span>
+                    ${d.youtubeVideos > 0 ? `<span class="wrapped-pill"><i class="fab fa-youtube" style="color:#ff4d4f;"></i> ${d.youtubeVideos} YouTube</span>` : ''}
                 </div>
                 <div class="wrapped-swipe-hint">
                     <span>${_escWrapped(_wt('swipeHint'))}</span>
@@ -606,7 +651,7 @@ function _buildWrappedSlides(d) {
                 <div class="wrapped-stat-giant">${d.totalHours > 0 ? `<span data-countup="${d.totalHours}" data-suffix=" ${_wt('hours')} ">0 </span>` : ''}<span data-countup="${d.remMinutes}" data-suffix=" ${_wt('mins')}">0</span></div>
                 <h2 class="wrapped-slide-heading">${_escWrapped(_wt('streamedText'))}</h2>
                 <p class="wrapped-subtitle">
-                    <strong>${d.totalVideos}</strong> ${_wt('videos')}${d.movieEquivalents > 0 ? ` · ~<strong>${d.movieEquivalents}</strong> 🎬` : ''}
+                    <strong>${d.totalVideos}</strong> ${_wt('videos')}${d.youtubeVideos > 0 ? ` · <i class="fab fa-youtube" style="color:#ff4d4f;"></i> <strong>${d.youtubeVideos}</strong> YouTube` : ''}${d.movieEquivalents > 0 ? ` · ~<strong>${d.movieEquivalents}</strong> 🎬` : ''}
                 </p>
             ` : `
                 <div class="wrapped-stat-giant">0 ${_wt('mins')}</div>
@@ -675,7 +720,7 @@ function _buildWrappedSlides(d) {
                         <span class="wrapped-mini-val">${d.watchlistCount} ${_wt('watchlist')} · ${d.abosCount} ${_wt('abos')}</span>
                     </div>
                 </div>
-                ${d.longestVideo ? `<p class="wrapped-footnote">${_escWrapped(_wt('longestVidLbl'))} <strong>${_escWrapped(d.longestVideo.title)}</strong> (${Math.round(d.longestVideo.duration / 60)} ${_wt('mins')})</p>` : ''}
+                ${d.longestVideo ? `<p class="wrapped-footnote">${_escWrapped(_wt('longestVidLbl'))} ${d.longestVideo.isYoutube ? '<i class="fab fa-youtube" style="color:#ff4d4f;"></i> ' : ''}<strong>${_escWrapped(d.longestVideo.title)}</strong> (${Math.round(d.longestVideo.duration / 60)} ${_wt('mins')})</p>` : ''}
                 ${d.topSearch ? `<p class="wrapped-footnote">${_escWrapped(_wt('topSearchLbl'))} <strong>${_escWrapped(d.topSearch)}</strong></p>` : ''}
             `
         },
@@ -688,7 +733,7 @@ function _buildWrappedSlides(d) {
                     ${d.topVideos.map((v, i) => `
                         <div class="wrapped-rank-item" style="--stagger:${i}">
                             <span class="wrapped-rank-num">${i + 1}</span>
-                            <span class="wrapped-rank-name">${_escWrapped(v.title)}</span>
+                            <span class="wrapped-rank-name">${v.isYoutube ? '<i class="fab fa-youtube" style="color:#ff4d4f;margin-right:6px;"></i>' : ''}${_escWrapped(v.title)}</span>
                             <span class="wrapped-rank-val">${_escWrapped(v.channel)}</span>
                         </div>
                     `).join('')}
