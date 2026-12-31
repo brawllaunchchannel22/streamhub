@@ -463,7 +463,7 @@ public class MainActivity extends BridgeActivity {
                     // CORS-free native HTTP GET with an optional custom header (e.g. ZDF Api-Auth Bearer token)
                     @android.webkit.JavascriptInterface
                     public void fetchUrlWithHeader(String reqId, String urlStr, String userAgent, String headerName, String headerValue) {
-                        String defaultUa = "StreamHub/3.1.3";
+                        String defaultUa = "StreamHub/3.1.4";
                         try {
                             String vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
                             if (vn != null && !vn.isEmpty()) defaultUa = "StreamHub/" + vn;
@@ -626,7 +626,7 @@ public class MainActivity extends BridgeActivity {
                     // userAgent ist optional — wird von JS übergeben (z.B. TVSpielfilm-UA)
                     @android.webkit.JavascriptInterface
                     public void fetchUrl(String reqId, String urlStr, String userAgent) {
-                        String defaultUa = "StreamHub/3.1.3";
+                        String defaultUa = "StreamHub/3.1.4";
                         try {
                             String vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
                             if (vn != null && !vn.isEmpty()) defaultUa = "StreamHub/" + vn;
@@ -1239,7 +1239,7 @@ public class MainActivity extends BridgeActivity {
         File outFile = null;
         ContentResolver resolver = getContentResolver();
         try {
-            String appVer = "3.1.3";
+            String appVer = "3.1.4";
             try {
                 String vn = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
                 if (vn != null && !vn.isEmpty()) appVer = vn;

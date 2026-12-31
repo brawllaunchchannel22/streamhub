@@ -1,0 +1,4 @@
+- Cleartext-Traffic (HTTP) auf Android deaktiviert (nur noch HTTPS)
+- Fastlane-Screenshots (DE/EN) ergänzt & Changelogs unter 500 Zeichen gekürzt
+- Wrapped-Badge („NEU · 2026“) jetzt in allen 5 Sprachen übersetzt
+- Live-TV-Tageslabels nutzen jetzt die aktive App-Sprache

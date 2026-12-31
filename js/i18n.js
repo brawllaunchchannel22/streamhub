@@ -918,7 +918,7 @@ function applyLanguage(lang) {
     const fBottom = document.querySelector('footer.footer .footer-bottom p');
     if (fBottom) {
         const verSpan = fBottom.querySelector('[data-app-version]');
-        fBottom.innerHTML = `StreamHub ${verSpan ? verSpan.outerHTML : 'v3.1.3'} &bull; ${t('footer_copyright')}`;
+        fBottom.innerHTML = `StreamHub ${verSpan ? verSpan.outerHTML : 'v3.1.4'} &bull; ${t('footer_copyright')}`;
     }
 
     // Settings Page (#settingsPage)
@@ -983,7 +983,7 @@ function applyLanguage(lang) {
     }
     const updTxt = document.getElementById('updateStatusText');
     if (updTxt) {
-        const vStr = (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '3.1.3');
+        const vStr = (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '3.1.4');
         updTxt.innerHTML = t('set_version_installed').replace('{v}', `<strong id="updateCurrentVersion">${vStr}</strong>`);
     }
     const updAutoLbl = document.getElementById('settingAutoUpdateLabel');

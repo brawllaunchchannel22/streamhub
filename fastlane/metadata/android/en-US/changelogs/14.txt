@@ -1,0 +1,4 @@
+- Disabled cleartext HTTP traffic on Android (HTTPS only)
+- Added DE/EN Fastlane screenshots & shortened changelogs under 500 characters
+- Translated the Wrapped banner badge ("NEW · 2026") in all 5 languages
+- Live TV day labels now follow the active app language

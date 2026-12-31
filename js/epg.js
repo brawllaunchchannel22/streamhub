@@ -141,7 +141,7 @@ async function _fetchJsonEpg(url, extraHeaders = {}) {
             }, 10000);
             window._nativeFetchPending[reqId] = (json) => { clearTimeout(timer); resolve(json); };
             try {
-                const ver = (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '3.1.3');
+                const ver = (typeof APP_VERSION !== 'undefined' ? APP_VERSION : '3.1.4');
                 const headerEntries = Object.entries(extraHeaders || {});
                 if (headerEntries.length > 0 && typeof window.AndroidNativeTheme.fetchUrlWithHeader === 'function') {
                     window.AndroidNativeTheme.fetchUrlWithHeader(reqId, url, 'StreamHub/' + ver, headerEntries[0][0], String(headerEntries[0][1]));
