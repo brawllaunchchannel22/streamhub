@@ -1,6 +1,11 @@
 name: streamhub
+title: StreamHub
 base: core22
-version: '3.1.2'
+version: '3.1.4'
+license: MIT
+website: https://github.com/brawllaunchchannel22/streamhub
+source-code: https://github.com/brawllaunchchannel22/streamhub
+issues: https://github.com/brawllaunchchannel22/streamhub/issues
 summary: Moderne Mediathek-App für deutsche Sender
 description: |
   StreamHub ist deine zentrale Plattform für Inhalte der deutschen
