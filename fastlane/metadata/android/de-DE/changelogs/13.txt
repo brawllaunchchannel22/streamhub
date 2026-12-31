@@ -1,7 +1,7 @@
-- Echte Android-Downloads direkt in den Downloads-Ordner (Streaming ohne RAM-Limit)
-- Update-Check auf Opt-in umgestellt (standardmäßig deaktiviert, F-Droid-Hinweis)
+- Echte Android-Downloads direkt in den Downloads-Ordner (ohne RAM-Limit)
+- Update-Check auf Opt-in umgestellt (standardmäßig aus, F-Droid-Hinweis)
 - R8 Code- & Resource-Shrinking aktiviert
-- YouTube-Player-Steuerung unter dem Video im Material-3-Design, kompaktes 2-Spalten-Raster & Zurück-Fix
-- YouTube-Videos zählen jetzt vollständig in StreamHub Wrapped
-- Kein hängendes „Lade Inhalte…“ mehr im Live-Tab und über geladenen Ergebnissen
-- 10s Offline Auto-Retry, verbessertes EPG auf Android & vollständige Übersetzungen (DE/EN/FR/ES/IT)
+- YouTube-UI unter dem Player (Material 3), 2-Spalten-Raster & Zurück-Fix
+- YouTube-Videos zählen jetzt in StreamHub Wrapped
+- Lade-Bug im Live-Tab & über Ergebnissen behoben
+- 10s Offline-Auto-Retry, EPG-Fix auf Android & DE/EN/FR/ES/IT-Übersetzungen

@@ -5,11 +5,11 @@ const config: CapacitorConfig = {
   appName: 'StreamHub',
   webDir: 'www',
   android: {
-    allowMixedContent: true,
+    allowMixedContent: false,
   },
   server: {
     androidScheme: 'https',
-    cleartext: true,
+    cleartext: false,
   },
 };
 
